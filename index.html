@@ -306,7 +306,7 @@ header{padding:4px 10px 0}
 <div id="toast"></div><div id="lg"><div id="lgc"></div></div>
 <div id="settings"></div>
 <div id="sheet">
-  <div id="handle" aria-label="Trade-Panel auf- oder zuklappen" role="button"><i></i><span id="hArr">▼</span></div>
+  <div id="handle" aria-label="Trade-Panel auf- oder zuklappen" role="button"><i></i><span id="hArr">▲</span></div>
   <div id="acl"></div>
   <div id="params">
     <div id="acs"></div>
@@ -2034,7 +2034,7 @@ var sheet=$("sheet"),hd=$("handle"),sy=null,moved=false,SHL=1;
 try{SHL=+(S.shl!=null?S.shl:1)}catch(e){}
 var SHC=["hid","","half","full"];
 function setOpen(o){setLvl(o?2:1)}
-function setLvl(n){n=Math.max(0,Math.min(3,n));SHL=n;S.shl=n;sheet.classList.remove("hid","half","full","open");if(SHC[n])sheet.classList.add(SHC[n]);if(n>=2)sheet.classList.add("open");$("hArr").textContent=n===0?"▼":"▲";$("hArr").style.transform="";try{saveS()}catch(e){}fitSheet();setTimeout(fitSheet,300)}
+function setLvl(n){n=Math.max(0,Math.min(3,n));SHL=n;S.shl=n;sheet.classList.remove("hid","half","full","open");if(SHC[n])sheet.classList.add(SHC[n]);if(n>=2)sheet.classList.add("open");$("hArr").textContent=n===0?"▲":"▼";$("hArr").style.transform="";try{saveS()}catch(e){}fitSheet();setTimeout(fitSheet,300)}
 function fitSheet(){$("app").style.setProperty("--shh",(sheet.offsetHeight+4)+"px");draw()}
 hd.addEventListener("pointerdown",function(e){sy=e.clientY;moved=false;hd.setPointerCapture(e.pointerId)});
 hd.addEventListener("pointermove",function(e){if(sy===null)return;var dy=e.clientY-sy;if(dy<-24){setLvl(SHL+1);moved=true;sy=null}else if(dy>24){setLvl(SHL-1);moved=true;sy=null}});
@@ -2368,7 +2368,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #35</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #36</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
