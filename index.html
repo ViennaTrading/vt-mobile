@@ -30,6 +30,9 @@ button:active{filter:brightness(1.25)}
 <style>
 header{padding:10px 12px 6px;flex:none}
 .h1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.h1>div{min-width:0}.h1>div:first-child{flex:1 1 auto}.h1>div:last-child{flex:0 0 auto}
+.h1 #mkSel{text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+@media (max-width:360px){.h1 #mkSel{font-size:15px}.h1 .logo{width:28px;height:28px}}
 .logo{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 8px rgba(190,49,45,.45)}
 .sym{font-size:16px;font-weight:600;line-height:1.1}
 .sub{font-size:11px;color:var(--mu)}
@@ -206,6 +209,7 @@ header{padding:4px 10px 0}
 .prow:first-child{border-top:0}
 .plab{font-size:12px;color:var(--mu)}
 .chips{display:flex;gap:6px}.chips button{width:40px;height:34px}
+#bechips{min-width:0;max-width:100%}#bechips button{flex:0 1 40px;min-width:0}
 .chips button.on{background:var(--buy);color:#fff}
 .tog{width:46px;height:26px;border-radius:99px;background:#33333f;position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
@@ -2138,7 +2142,9 @@ function acctById(id){return accList().filter(function(a){return a.id===id})[0]}
 function lgOut(id){try{if(LGW[id])LGW[id].close()}catch(e){}try{if(S.cred&&S.cred[id]&&S.cred[id].real){RITH.disconnect("manuell");S.cred[id].real=false}}catch(e){}delete LGW[id];S.conn[id]=false;var a=acctById(id);if(a)a.mode=null;saveS()}
 var HAND=RITH.readHandover();
 function openLogin(id){
-  var a=acctById(id);if(!a)return;var c=(S.cred&&S.cred[id])||{};LGS={id:id,feed:a.feed,sys:c.sys||RSYS[0],user:c.user||"",url:c.url||"",gw:c.gw||"Frankfurt"};
+  var a=acctById(id);if(!a)return;var c=(S.cred&&S.cred[id])||{};/* Vorgabe wie in Chris' Station-Profilen (9.12.2026): beide Firmen über Chicago */
+  var fsys=/apex/i.test(a.name||"")?"Apex":/next/i.test(a.name||"")?"Rithmic Paper Trading":RSYS[0];
+  LGS={id:id,feed:a.feed,sys:c.sys||fsys,user:c.user||"",url:c.url||"",gw:c.gw||"Chicago"};
   if(HAND){if(HAND.system)LGS.sys=HAND.system;if(HAND.user)LGS.user=HAND.user;if(HAND.gateway)LGS.gw=(RITH.gatewayByName(HAND.gateway)||{}).name||LGS.gw;LGS.hand=true;HAND=null}
   renderLogin("")}
 function renderLogin(err,busy){
