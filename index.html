@@ -953,14 +953,20 @@ function gapMerge(ch,rows,tk,ts){var T=ts*1000,bk={},ord=[],nowB=Math.floor(Date
   return ins}
 /* (09.12.2026, Chris) Position wird flat: übrige Ausstiegs-Orders wegräumen und Alarm bei Stop-Loss / Take-Profit. Läuft nur bei offener App –
    bei gesperrtem iPhone schützt die Bracket-Verknüpfung (OCO) bei Rithmic. */
-var PW={st:null,q:{}};
-function posWatch(){var st=RITH.state();if(!st||!st.positions||!st.pnlReady)return;var cur={};
-  Object.keys(st.positions).forEach(function(a){var l=st.positions[a]||{};Object.keys(l).forEach(function(sy){var q=Number(l[sy].qty)||0;if(q)cur[a+"|"+sy]=q})});
-  if(PW.st!==st){PW.st=st;PW.q=cur;return}
-  Object.keys(PW.q).forEach(function(k){if(cur[k])return;var prev=PW.q[k],i=k.indexOf("|"),a=k.slice(0,i),sy=k.slice(i+1);
-    setTimeout(function(){try{RITH.ORD.cleanExits({account:a,symbol:sy,closeSide:prev>0?2:1,live:true}).then(function(r){if(r&&r.n&&!r.dry)toast(r.n+" übrige Order(s) "+sy+" gelöscht (Position flat)")}).catch(function(){})}catch(e){}},2500);
+var PW={st:null,q:{},ex:{},t0:0,snapAt:0};
+/* Stand (offene Positionen + ihre Ausstiegs-Orders) wird gespeichert: nach dem Entsperren meldet sich die App neu an – dann vergleicht sie mit dem
+   gespeicherten Stand, meldet einen inzwischen ausgelösten Stop/Ziel und löscht nur die gemerkten Ausstiegs-Orders, keine später gesetzten. */
+function pwLoad(){try{var o=JSON.parse(localStorage.getItem("vtm_posw")||"null");return o&&o.q&&Date.now()-(o.at||0)<12*3600e3?o:{q:{},ex:{}}}catch(e){return{q:{},ex:{}}}}
+function pwSave(){try{localStorage.setItem("vtm_posw",JSON.stringify({q:PW.q,ex:PW.ex,at:Date.now()}))}catch(e){}}
+function posWatch(){var st=RITH.state();if(!st||!st.positions||!st.pnlReady)return;var now=Date.now();
+  if(PW.st!==st){PW.st=st;PW.t0=now;var sv=pwLoad();PW.q=sv.q||{};PW.ex=sv.ex||{};setTimeout(posWatch,4500);return}
+  if(now-PW.t0<4000)return;
+  var cur={};Object.keys(st.positions).forEach(function(a){var l=st.positions[a]||{};Object.keys(l).forEach(function(sy){var q=Number(l[sy].qty)||0;if(q)cur[a+"|"+sy]=q})});
+  Object.keys(PW.q).forEach(function(k){if(cur[k])return;var prev=PW.q[k],ids=(PW.ex[k]||[]).slice(),i=k.indexOf("|"),a=k.slice(0,i),sy=k.slice(i+1);
+    setTimeout(function(){try{if(ids.length)RITH.ORD.cleanExits({account:a,symbol:sy,closeSide:prev>0?2:1,ids:ids,live:true}).then(function(r){if(r&&r.n&&!r.dry)toast(r.n+" übrige Order(s) "+sy+" gelöscht (Position flat)")}).catch(function(){})}catch(e){}},2500);
     setTimeout(function(){flatAlarm(a,sy,prev)},700)});
-  PW.q=cur}
+  var ex={};if(now-PW.snapAt>1500||Object.keys(cur).join()!==Object.keys(PW.q).join()){PW.snapAt=now;Object.keys(cur).forEach(function(k){var i=k.indexOf("|");try{ex[k]=RITH.ORD.exitBaskets(k.slice(0,i),k.slice(i+1),cur[k]>0?2:1)}catch(e){ex[k]=[]}})}else ex=PW.ex;
+  PW.q=cur;PW.ex=ex;pwSave()}
 var ALA={ac:null};
 document.addEventListener("pointerdown",function(){try{if(!ALA.ac){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ALA.ac=new AC()}if(ALA.ac&&ALA.ac.state!=="running")ALA.ac.resume()}catch(e){}},{passive:true});
 function beep(hi){var ac=ALA.ac;if(!ac)return;try{[0,.22,.44].forEach(function(d){var o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=hi?1175:523;gn.gain.setValueAtTime(.0001,ac.currentTime+d);gn.gain.exponentialRampToValueAtTime(.35,ac.currentTime+d+.02);gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.18);o.connect(gn);gn.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.2)})}catch(e){}}
@@ -2493,7 +2499,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #51</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #52</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2874,15 +2880,16 @@ function cpTick(){if(!CP.on)return;var c=CONN;if(!c||c.st.state!=="connected"){c
   if(Date.now()-CP.driftAt>3000)cpStop("Positionen weichen ab ("+off.join("; ")+"). Bitte selbst angleichen.")}
 /* Nach Flat übrig gebliebene Ausstiegs-Orders (Stop/Limit auf der Schließen-Seite) dieses Kontrakts löschen – z. B. ein einzelner Stop neben einem Bracket-Ziel */
 function cleanExits(b){return Promise.resolve().then(function(){var c=connOf(b.account),ps=c.st.positions[b.account]||{};if(ps[b.symbol]&&ps[b.symbol].qty)return{n:0};
-  var ids=openBaskets(c,b.account).filter(function(id){var w=workingOrder(c,b.account,id);return w&&w.symbol===b.symbol&&w.side===b.closeSide&&(w.ptype===PT_STOPM||w.ptype===PT_LIMIT)});
+  var ids=exitBaskets(b.account,b.symbol,b.closeSide);if(b.ids)ids=ids.filter(function(id){return b.ids.indexOf(id)>=0});
   if(!ids.length)return{n:0};var what="Aufräumen nach Flat "+b.symbol+" · "+ids.length+" Order(s) · Konto "+b.account;if(b.live!==true){olog(c,"PROBE "+what);return{n:ids.length,dry:true}}
   olog(c,"SENDE 316×"+ids.length+" "+what);return Promise.allSettled(ids.map(function(id){return c.order.request({template_id:316,window_name:WINDOW,fcm_id:c.st.info.fcm,ib_id:c.st.info.ib,account_id:b.account,basket_id:id,manual_or_auto:1},{all:true,timeout:15000,gate:GATE})})).then(function(r){
     var ok=r.filter(function(x){return x.status==="fulfilled"}).length;olog(c,"OK 316×"+ok+" von "+ids.length);return{n:ok}})})}
+function exitBaskets(account,symbol,closeSide){var c=CONN;if(!c)return [];return openBaskets(c,account).filter(function(id){var w=workingOrder(c,account,id);return w&&w.symbol===symbol&&w.side===closeSide&&(w.ptype===PT_STOPM||w.ptype===PT_LIMIT)})}
 /* letzte Ausführung eines Kontrakts auf einem Konto: Preis und Order-Art (Stop / Limit / Markt) */
 function lastExit(account,symbol){var st=CONN&&CONN.st;if(!st)return null;var L=st.orders,f=null,i;for(i=L.length-1;i>=0;i--){var g=L[i].f||{};if(String(g[154008]||"")===account&&String(g[110100]||"")===symbol&&(g[120001]==="fill"||g[153625]===5)){f=g;break}}
   if(!f)return null;var bk=String(f[110300]||""),pt=0;for(i=L.length-1;i>=0;i--){var h=L[i].f||{};if(String(h[110300]||"")===bk&&Number(h[112008])>0){pt=Number(h[112008]);break}}
   return{px:Number(f[110307])||0,pt:pt}}
-var ORD={cleanExits:cleanExits,lastExit:lastExit,limit:function(b){return newOrder(b,false)},market:function(b){return newOrder(b,true)},cancel:cancelOrder,move:moveOrder,cancelAll:cancelAll,closeAll:closeAll,breakEven:breakEven};
+var ORD={cleanExits:cleanExits,exitBaskets:exitBaskets,lastExit:lastExit,limit:function(b){return newOrder(b,false)},market:function(b){return newOrder(b,true)},cancel:cancelOrder,move:moveOrder,cancelAll:cancelAll,closeAll:closeAll,breakEven:breakEven};
 
 /* ---------- offene Orders aus den Meldungen (wie rithOrders der Station) ---------- */
 var GONE_STATUS=/complete|cancel|reject|filled/i,GONE_REPORT=/^(cancel|reject|not_modified_cancel)$/i;
