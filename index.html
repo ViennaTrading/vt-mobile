@@ -238,7 +238,7 @@ header{padding:4px 10px 0}
 #qty button{width:26px;height:26px;background:var(--panel2)}
 #qty b{min-width:24px;text-align:center;font-size:16px}
 #qty small{font-size:10px;color:var(--mu)}
-#toast{position:absolute;left:12px;right:12px;bottom:150px;background:#24242e;border:1px solid #3a3a48;border-radius:10px;padding:9px 12px;font-size:13px;z-index:30;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+#toast{position:absolute;left:12px;right:12px;bottom:150px;transition:opacity .2s,transform .2s;background:#24242e;border:1px solid #3a3a48;border-radius:10px;padding:9px 12px;font-size:13px;z-index:70;opacity:0;transform:translateY(8px);pointer-events:none}
 #toast.show{opacity:1;transform:none}
 .tk{margin-top:8px}.tkr{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}.tkr select,.tkr input[type=text],.tkr input:not([type]){flex:1;min-width:0;background:var(--panel2);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:8px;font-size:14px}.tb{flex:1;min-height:38px;border-radius:9px;border:1px solid var(--bd);background:var(--panel2);color:var(--tx);font-size:13px;padding:0 8px}.tb.buy{background:#1d3550;border-color:#2c4766}.tb.sell{background:#4a1d1c;border-color:#7a2a27}.tkc{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:4px}.rconf{margin:8px 0;padding:10px;border:1px solid var(--gold);border-radius:10px;font-size:13px}.rconf .tb{margin-top:8px}.rlog{font-size:11px;color:var(--mu);margin-top:8px;line-height:1.5}
 .acd{margin:8px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:12px}.acd.on{border-color:#2c4766}
@@ -638,7 +638,10 @@ var ui={qty:1,type:"mkt",px:0,bracket:true,sl:20,tp:40,confirm:false,vp:true,lin
 function mark(){return Pz.qty>0?bid:ask}
 function openPnl(){return Pz.qty?Pz.qty*(mark()-Pz.avg)*TV:0}
 function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:openPnl();return realized-fees+openPnl()}
-function toast(m){var e=$("toast");e.textContent=acNs(m);e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove("show")},2600)}
+/* Meldung über dem Trade-Panel (über der Zeitskala), läuft mit dem Panel mit; bei ganz offenem Panel nicht höher als ca. 130 px unter dem oberen Rand */
+function toastPos(){var e=$("toast"),sh=$("sheet"),par=e&&e.offsetParent;if(!e||!sh||!par)return;var pr=par.getBoundingClientRect(),sr=sh.getBoundingClientRect(),h=e.offsetHeight||40;
+  var b=pr.bottom-sr.top+26,mx=pr.height-130-h;if(sr.top<=pr.top||sr.height<1)b=150;e.style.bottom=Math.max(12,Math.min(b,mx))+"px"}
+function toast(m){var e=$("toast");e.textContent=acNs(m);toastPos();e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove("show")},2600)}
 function applyFill(side,qty,px,why){
   var sg=side==="B"?1:-1,q=qty,before=Pz.qty;
   if(Pz.qty!==0&&Math.sign(Pz.qty)!==sg){
@@ -2063,7 +2066,7 @@ var sheet=$("sheet"),hd=$("handle"),sy=null,moved=false,SHL=1;
 try{SHL=+(S.shl!=null?S.shl:1)}catch(e){}
 var SHC=["hid","","half","full"];
 function setOpen(o){setLvl(o?2:1)}
-function setLvl(n){n=Math.max(0,Math.min(3,n));SHL=n;S.shl=n;sheet.classList.remove("hid","half","full","open");if(SHC[n])sheet.classList.add(SHC[n]);if(n>=2)sheet.classList.add("open");$("hArr").textContent=n===0?"▲":"▼";$("hArr").style.transform="";try{saveS()}catch(e){}fitSheet();setTimeout(fitSheet,300)}
+function setLvl(n){n=Math.max(0,Math.min(3,n));SHL=n;S.shl=n;sheet.classList.remove("hid","half","full","open");if(SHC[n])sheet.classList.add(SHC[n]);if(n>=2)sheet.classList.add("open");$("hArr").textContent=n===0?"▲":"▼";$("hArr").style.transform="";try{saveS()}catch(e){}fitSheet();setTimeout(fitSheet,300);setTimeout(toastPos,320)}
 function fitSheet(){$("app").style.setProperty("--shh",(sheet.offsetHeight+4)+"px");draw()}
 hd.addEventListener("pointerdown",function(e){sy=e.clientY;moved=false;hd.setPointerCapture(e.pointerId)});
 hd.addEventListener("pointermove",function(e){if(sy===null)return;var dy=e.clientY-sy;if(dy<-24){setLvl(SHL+1);moved=true;sy=null}else if(dy>24){setLvl(SHL-1);moved=true;sy=null}});
@@ -2409,7 +2412,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #41</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #42</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
