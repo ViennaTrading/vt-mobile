@@ -747,10 +747,11 @@ var LKO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 function cpLive(){if(!rithLive()||!rAccts().length)return;var C=cpData(),G=cpG(),st=RITH.copy.state(),rs=RITH.state();RITH.copy.tick();
   if(cpOn()&&!st.on){/* erst wenn Rithmic die Positionen geliefert hat – sonst hielte er eine offene Position für flach */
     if(!rs.pnlReady){if(rs.pnlError){C.on=false;saveS();cpBig("Copy-Trader NICHT gestartet: Positionen von Rithmic nicht geladen ("+rs.pnlError+")")}return}if(st.warn&&CPW.armed){C.on=false;CPW.armed=false;saveS();cpBig("Copy-Trader GESTOPPT: "+st.warn);return}
-    try{RITH.copy.arm({master:G.master,fol:(G.fol||[]).filter(function(f){return f.on!==false}).map(function(f){return{a:f.a,mult:f.mult}})});CPW.armed=true;CPW.err=null;S.rAcct=G.master;
+    try{var aw=RITH.copy.arm({master:G.master,fol:(G.fol||[]).filter(function(f){return f.on!==false}).map(function(f){return{a:f.a,mult:f.mult}})});CPW.armed=true;CPW.err=null;S.rAcct=G.master;if(aw){setTimeout(function(){cpBig(aw)},2500)}
       toast("Copy-Trader läuft echt: "+G.master+" → "+G.fol.filter(function(f){return f.on!==false}).length+" Folgekonto/-konten. Nur solange die App offen ist.");wakeOn()}
     catch(e){C.on=false;CPW.armed=false;saveS();cpBig("Copy-Trader NICHT gestartet: "+e.message)}}
   else if(!cpOn()&&st.on){RITH.copy.stop("ausgeschaltet");CPW.armed=false;wakeOff()}
+  if(st.on&&st.exits&&CPW.err!=="Copy nur noch Ausstiege: "+st.warn)cpBig("Copy nur noch Ausstiege: "+st.warn);
   if(st.on&&rAcct()!==st.master){S.rAcct=st.master}}
 function cpBig(m){CPW.err=m;toast(m);try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
 /* Bildschirm wach halten, solange der Copy-Trader läuft (iOS hält Web-Apps im Hintergrund an) */
@@ -778,7 +779,7 @@ function acStrip(){
   if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button><span class="i" data-a="racct"><span class="dt g"></span><b>'+String(ra||"–").replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
     var CS=RITH.copy.state();
     l1='<span class="dt g"></span><b>'+String(ra).replace(/</g,"&lt;")+'</b> <span class="m">Rithmic live · Einstiege '+(PM.live?'LIVE':'im Probelauf')+'</span>';
-    l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>läuft echt</b> <span class="m">→ '+CS.fol.map(function(f){return f.a+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>':CPW.err?'<b class="neg">'+CPW.err.replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
+    l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>'+(CS.exits?'nur noch Ausstiege':'läuft echt')+'</b> <span class="m">→ '+CS.fol.map(function(f){return f.a+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>'+(CPW.err?'<b class="neg">'+CPW.err.replace(/</g,"&lt;")+'</b><br>':''):CPW.err?'<b class="neg">'+CPW.err.replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
   else hl+='<span class="i"><span class="dt'+(on?' g':'')+'"></span><b>'+String(nm).replace(/</g,"&lt;")+'</b></span><span class="i"><span class="dt'+(cpon?' g':'')+'"></span>Copy: <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> '+(cpon?'an':'aus')+'</span>';
   if($("acl")&&hl!==acStrip.h){$("acl").innerHTML=hl;acStrip.h=hl}if($("lkT"))$("lkT").textContent=lkText();
   if($("acs"))$("acs").innerHTML='<div>'+l1+'</div><div>'+l2+'</div>';
@@ -2000,7 +2001,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #10</span>","Ohne Anmeldung Demo-Kurse, mit Rithmic-Anmeldung echte Kurse und Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #11</span>","Ohne Anmeldung Demo-Kurse, mit Rithmic-Anmeldung echte Kurse und Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2178,7 +2179,7 @@ function bars(base,fromSec,toSec,type,period){var c=CONN;
       if(!(last>=start))break;start=last+1;if(bs.length<10000&&last>=toSec-180)break}
     out.sort(function(a,b){return a.t-b.t});return out})()}
 function quoteFor(st,sym){for(var r in st.quotes){if(st.quotes[r].contract===sym)return st.quotes[r]}return null}
-function disconnect(why){var c=CONN;if(!c)return;cpStop("abgemeldet ("+(why||"getrennt")+")");CONN=null;c.st.state="off";["tick","pnl","order","hist"].forEach(function(k){try{if(c[k])c[k].close(why||"getrennt")}catch(e){}});c.opt._pw=null;if(c.hooks.change)c.hooks.change(c.st)}
+function disconnect(why){var c=CONN;if(!c)return;cpStop("abgemeldet ("+(why||"getrennt")+")",true);CONN=null;c.st.state="off";["tick","pnl","order","hist"].forEach(function(k){try{if(c[k])c[k].close(why||"getrennt")}catch(e){}});c.opt._pw=null;if(c.hooks.change)c.hooks.change(c.st)}
 
 /* ---------- Orders (Schritt 2): Prüfungen wie rithmic/orders.js der Station. Gesendet wird nur mit live:true, sonst Probelauf ---------- */
 var MAXQ=20,MAXAWAY=400,MARKETABLE=2,MINGAP=300,STALE=120000,WINDOW="VT-Trade Station Mobile",PT_LIMIT=1,PT_MARKET=2,PT_STOPM=4;
@@ -2289,7 +2290,7 @@ function breakEven(b){return Promise.resolve().then(function(){var c=connOf(b.ac
      höchstens was das Folgekonto bestätigt hält, nie drehen; flach → übrige Orders des Folgekontos in dem Kontrakt löschen;
    - stoppt sich (laut) bei abgelehnter, unbeantworteter oder unbekannter Folgeorder und bei Verbindungsverlust;
    - Folgekonten einer anderen Anmeldung gehen am Handy nicht: dann schaltet er gar nicht erst ein. */
-var CP={on:false,master:"",fol:[],net:{},pend:{},early:{},seen:{},warn:null,ev:[],lastBr:null,maxAge:15000,pendMs:6000};
+var CP={on:false,master:"",fol:[],net:{},pend:{},early:{},seen:{},warn:null,ev:[],lastBr:null,maxAge:15000,pendMs:6000,waitMs:2500,wait:0,lastFill:0,driftAt:0};
 function cpEvent(t){CP.ev.unshift(new Date().toLocaleTimeString("de-AT")+" "+t);if(CP.ev.length>40)CP.ev.length=40;if(CONN)olog(CONN,"COPY "+t)}
 function fillTime(f){var d=String(f[110310]||""),t=String(f[110309]||"");if(!/^\d{8}$/.test(d)||!/^\d{2}:\d{2}:\d{2}$/.test(t))return null;return Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+t.slice(0,2),+t.slice(3,5),+t.slice(6,8))}
 function cpArm(cfg){var c=CONN;if(!c||c.st.state!=="connected")throw coded("conn","Nicht mit Rithmic verbunden.");
@@ -2299,8 +2300,19 @@ function cpArm(cfg){var c=CONN;if(!c||c.st.state!=="connected")throw coded("conn
   if(miss.length)throw coded("fol","Folgekonto "+miss.join(", ")+" gehört zu einer anderen Anmeldung – das Handy hat nur eine Rithmic-Verbindung. Diese Gruppe nur in der Station kopieren.");
   CP.master=cfg.master;CP.fol=fol.map(function(f){return{a:f.a,mult:Math.max(.01,Number(f.mult)||1)}});CP.net={};CP.pend={};CP.early={};CP.warn=null;
   [cfg.master].concat(CP.fol.map(function(f){return f.a})).forEach(function(a){var ps=c.st.positions[a]||{};Object.keys(ps).forEach(function(k){if(ps[k].qty)CP.net[a+"|"+ps[k].symbol]=Number(ps[k].qty)})});
-  CP.on=true;cpEvent("an · Hauptkonto "+CP.master+" → "+CP.fol.map(function(f){return f.a+" ×"+f.mult}).join(", "))}
-function cpStop(why){if(!CP.on)return;CP.on=false;CP.warn=why;cpEvent("GESTOPPT: "+why);if(CONN&&CONN.hooks.copy)try{CONN.hooks.copy(why)}catch(e){}}
+  CP.on=true;CP.exits=false;CP.wait=0;CP.lastFill=0;CP.driftAt=0;cpEvent("an · Hauptkonto "+CP.master+" → "+CP.fol.map(function(f){return f.a+" ×"+f.mult}).join(", "));
+  var off=cpDrift(c);if(off.length){cpEvent("Positionen weichen schon beim Start ab: "+off.join("; "));return "Achtung, Positionen weichen schon ab: "+off.join("; ")+". Ausstiege werden nur bis zur gehaltenen Menge kopiert – bitte selbst angleichen."}return ""}
+/* Soll = Hauptkonto × Faktor je Kontrakt, den das Hauptkonto hält oder seit dem Einschalten gehandelt hat */
+function cpDrift(c){var pos=function(a){var o={},ps=c.st.positions[a]||{};Object.keys(ps).forEach(function(k){if(ps[k].qty&&rootOf(ps[k].symbol))o[ps[k].symbol]=Number(ps[k].qty)});return o},m=pos(CP.master),off=[];
+  CP.fol.forEach(function(fl){var f=pos(fl.a),syms={};Object.keys(m).concat(Object.keys(f)).forEach(function(x){syms[x]=1});
+    Object.keys(syms).forEach(function(sym){if(!(sym in m)&&CP.net[CP.master+"|"+sym]===undefined)return;var want=Math.round((m[sym]||0)*fl.mult);if((f[sym]||0)!==want)off.push(fl.a+" "+sym+": "+(f[sym]||0)+" statt "+want)})});return off}
+/* weich (wie Station): hält ein Folgekonto noch etwas, werden die Ausstiege des Hauptkontos weiter kopiert (nur Verkleinern),
+   bis alle Folgekonten flach sind – dann aus. hart (Verbindung weg, abgemeldet): sofort aus. */
+function cpFolFlat(){var c=CONN;return CP.fol.every(function(fl){var held=false;Object.keys(CP.net).forEach(function(k){if(k.indexOf(fl.a+"|")===0&&CP.net[k])held=true});
+  var ps=c&&c.st.positions[fl.a]||{};Object.keys(ps).forEach(function(k){if(ps[k].qty)held=true});return !held})&&!Object.keys(CP.pend).length}
+function cpStop(why,hard){if(!CP.on)return;CP.warn=why;
+  if(!hard&&!cpFolFlat()){if(!CP.exits){CP.exits=true;cpEvent("GESTOPPT (nur noch Ausstiege, bis die Folgekonten flach sind): "+why)}return}
+  CP.on=false;CP.exits=false;cpEvent("GESTOPPT: "+why);if(CONN&&CONN.hooks.copy)try{CONN.hooks.copy(why)}catch(e){}}
 function cpPendSide(k,side){var n=0;Object.keys(CP.pend).forEach(function(id){var p=CP.pend[id];if(p.k===k&&p.side===side)n+=p.qty});return n}
 function cpOrder(c,f){if(!CP.on||!f)return;var acct=String(f[154008]||""),isF=CP.fol.some(function(x){return x.a===acct});if(!isF&&acct!==CP.master)return;
   var basket=String(f[110300]||""),rep=String(f[120001]||""),stat=String(f[110303]||""),isFill=rep==="fill"&&Number(f[110308])>0;
@@ -2309,15 +2321,20 @@ function cpOrder(c,f){if(!CP.on||!f)return;var acct=String(f[154008]||""),isF=CP
   var sym=String(f[110100]||""),side=f[112003]===1?1:f[112003]===2?-1:0,qty=Number(f[110308]);if(!side||!sym)return;var k=acct+"|"+sym;
   if(isF){CP.net[k]=(CP.net[k]||0)+side*qty;var p=CP.pend[basket];if(p){p.qty-=Math.min(p.qty,qty);if(!p.qty)delete CP.pend[basket]}else CP.early[basket]=(CP.early[basket]||0)+qty;
     if(!CP.net[k])cpTidy(c,acct,sym);return}
-  var before=CP.net[k]||0;CP.net[k]=before+side*qty;
+  var before=CP.net[k]||0;CP.net[k]=before+side*qty;CP.lastFill=Date.now();
   var t=fillTime(f);if(t==null||Math.abs(Date.now()-t)>CP.maxAge){cpEvent("Fill "+sym+" von "+(f[110309]||"?")+" ist zu alt – nicht kopiert");return}
   var root=rootOf(sym);if(!root){cpEvent(sym+" wird nicht kopiert");return}
-  var reduce=before&&Math.sign(before)!==side?Math.min(Math.abs(before),qty):0,open=qty-reduce;
+  var reduce=before&&Math.sign(before)!==side?Math.min(Math.abs(before),qty):0,open=CP.exits?0:qty-reduce;if(!reduce&&!open){cpEvent("nur Ausstiege: Einstieg "+sym+" nicht kopiert");return}
   var br=CP.lastBr&&Date.now()-CP.lastBr.at<600000&&CP.lastBr.root===root?CP.lastBr:null;
   CP.fol.forEach(function(fl){cpTo(c,fl,sym,String(f[110101]||""),side,reduce,open,br)})}
-function cpTo(c,fl,sym,ex,side,reduce,open,br){var k=fl.a+"|"+sym,net=CP.net[k]||0,closable=net&&Math.sign(net)!==side?Math.max(0,Math.abs(net)-cpPendSide(k,side)):0;
+function cpTo(c,fl,sym,ex,side,reduce,open,br,late){
+  /* liegt am Folgekonto ein eigener Stop/Target in Schließrichtung (Bracket vom Handy, VTC-Order der Station): erst warten, ob er
+     selbst ausführt – sonst schließt die Market-Order und der eigene Stop dreht das Folgekonto (Station: MISMATCH_MS). */
+  if(reduce&&!late){var cs=side>0?1:2,own=openBaskets(c,fl.a).some(function(id){var w=workingOrder(c,fl.a,id);return w&&w.symbol===sym&&w.side===cs})
+    if(own){CP.wait++;cpEvent(fl.a+": eigener Stop/Target liegt – warte "+CP.waitMs/1000+" s, ob er selbst ausführt");setTimeout(function(){CP.wait--;if(CP.on)cpTo(c,fl,sym,ex,side,reduce,open,br,true)},CP.waitMs);return}}
+  var k=fl.a+"|"+sym,net=CP.net[k]||0,closable=net&&Math.sign(net)!==side?Math.max(0,Math.abs(net)-cpPendSide(k,side)):0;
   var close=reduce?Math.min(closable,Math.max(1,Math.round(reduce*fl.mult))):0,add=open?Math.round(open*fl.mult):0,qty=close+add;
-  if(!qty){cpEvent(fl.a+": "+(reduce?"hält nichts zum Schließen":"Faktor ergibt 0 Kontrakte"));return}
+  if(!qty){cpEvent(fl.a+": "+(reduce?(late?"schon durch eigenen Stop/Target geschlossen":"hält nichts zum Schließen"):"Faktor ergibt 0 Kontrakte"));if(late&&!net)cpTidy(c,fl.a,sym);return}
   if(qty>MAXQ){cpStop(fl.a+": "+qty+" Kontrakte sind mehr als "+MAXQ+" – nichts gesendet.");return}
   var root=rootOf(sym),o={root:root,exchange:ex||OM[root].exchange,contract:sym,side:side>0?1:2,qty:qty,market:true,sl:add&&!close&&br?br.sl:0,tp:add&&!close&&br?br.tp:0};
   var id="tmp"+(++CP.tmp||(CP.tmp=1));CP.pend[id]={k:k,side:side,qty:qty,at:Date.now()};
@@ -2328,8 +2345,12 @@ function cpTo(c,fl,sym,ex,side,reduce,open,br){var k=fl.a+"|"+sym,net=CP.net[k]|
       cpEvent("OK "+fl.a+": "+describeO(o))})}).catch(function(e){delete CP.pend[id];cpStop("Order an "+fl.a+" ging nicht durch ("+e.message+"). Positionen prüfen.")})}
 function cpTidy(c,acct,sym){openBaskets(c,acct).forEach(function(id){var w=workingOrder(c,acct,id);if(!w||w.symbol!==sym)return;
   c.order.request({template_id:316,window_name:WINDOW,fcm_id:c.st.info.fcm,ib_id:c.st.info.ib,account_id:acct,basket_id:String(id),manual_or_auto:1},{all:true,timeout:15000,gate:GATE}).then(function(){cpEvent(acct+" flach: übrige Order "+id+" gelöscht")},function(e){cpEvent(acct+": Order "+id+" nicht gelöscht ("+e.message+")")})})}
-function cpTick(){if(!CP.on)return;var c=CONN;if(!c||c.st.state!=="connected"){cpStop("die Rithmic-Verbindung ist weg.");return}
-  var old=Object.keys(CP.pend).filter(function(id){return Date.now()-CP.pend[id].at>CP.pendMs});if(old.length){old.forEach(function(id){delete CP.pend[id]});cpStop(old.length+" Order(s) an Folgekonten ohne Ausführung nach "+CP.pendMs/1000+" s – Stand unklar, Positionen prüfen.")}}
+function cpTick(){if(!CP.on)return;var c=CONN;if(!c||c.st.state!=="connected"){cpStop("die Rithmic-Verbindung ist weg.",true);return}
+  if(CP.exits){if(cpFolFlat())cpStop(CP.warn||"alle Folgekonten flach");return}
+  var old=Object.keys(CP.pend).filter(function(id){return Date.now()-CP.pend[id].at>CP.pendMs});if(old.length){old.forEach(function(id){delete CP.pend[id]});cpStop(old.length+" Order(s) an Folgekonten ohne Ausführung nach "+CP.pendMs/1000+" s – Stand unklar, Positionen prüfen.");return}
+  if(CP.wait||Object.keys(CP.pend).length||Date.now()-CP.lastFill<4000){CP.driftAt=0;return}
+  var off=cpDrift(c);if(!off.length){CP.driftAt=0;return}if(!CP.driftAt){CP.driftAt=Date.now();return}
+  if(Date.now()-CP.driftAt>3000)cpStop("Positionen weichen ab ("+off.join("; ")+"). Bitte selbst angleichen.")}
 var ORD={limit:function(b){return newOrder(b,false)},market:function(b){return newOrder(b,true)},cancel:cancelOrder,move:moveOrder,cancelAll:cancelAll,closeAll:closeAll,breakEven:breakEven};
 
 /* ---------- offene Orders aus den Meldungen (wie rithOrders der Station) ---------- */
