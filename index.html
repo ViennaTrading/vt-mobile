@@ -81,7 +81,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kpi{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:10px}
-.kpi .l{font-size:11px;color:var(--mu)}.kpi .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11px;color:var(--mu)}.accl{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:12px}.accl span{display:flex;justify-content:space-between;gap:8px;min-width:0}.accl i{font-style:normal;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.accl b{font-weight:600;font-variant-numeric:tabular-nums}.kpi .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .step{display:flex;align-items:center;gap:6px}
 .step button{width:34px;height:34px;font-size:16px}
 .step b{min-width:78px;text-align:center;font-variant-numeric:tabular-nums}
@@ -138,7 +138,7 @@ input[type=range]{width:100%;accent-color:var(--buy2);touch-action:none;margin:4
 #ptabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 4px;flex:none;scrollbar-width:none;align-items:center}#ptabs::-webkit-scrollbar{display:none}.pt{flex:none;height:24px;padding:0 10px;border-radius:12px;background:none;color:var(--mu);font-size:12px;border:1px solid var(--bd)}.pt.on{color:var(--tx);background:var(--panel2);border-color:var(--tx)}
 #ctabs{display:flex;gap:6px;overflow-x:auto;padding:0 0 6px;flex:none;scrollbar-width:none;align-items:center}#ctabs::-webkit-scrollbar{display:none}
 .ct{flex:none;height:28px;padding:0 11px;border-radius:8px;background:var(--panel2);color:var(--mu);font-size:12px;border:1px solid transparent;white-space:nowrap}
-.dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5a5a66;margin-right:5px;vertical-align:1px}.dt.g{background:#2ecc71;box-shadow:0 0 5px #2ecc7188}#acs{display:flex;flex-direction:column;gap:3px;padding:2px 2px 8px;font-size:12.5px;color:var(--tx)}#acs .m{color:var(--mu)}#acl{display:flex;justify-content:center;gap:14px;font-size:11.5px;color:var(--mu);padding:0 12px 6px;white-space:nowrap;overflow:hidden}#acl b{color:var(--tx);font-weight:600}#acl span.i{overflow:hidden;text-overflow:ellipsis;max-width:48vw}#sheet.hid #acl{display:none}#acl{align-items:center}#acl .i[data-a]{cursor:pointer}#acl .lk,#acl .pm{flex:0 0 auto;height:24px;padding:0 9px;border-radius:12px;background:var(--panel2);color:var(--mu);border:1px solid var(--bd);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px}#acl .lk svg{width:13px;height:13px;flex:none}#acl .lk.open{background:var(--buy);color:#fff;border-color:transparent}#acl .pm.live{background:var(--red);color:#fff;border-color:transparent}#acl .lk span:empty{display:none}
+.dt{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5a5a66;margin-right:5px;vertical-align:1px}.dt.g{background:#2ecc71;box-shadow:0 0 5px #2ecc7188}#acs{display:flex;flex-direction:column;gap:3px;padding:2px 2px 8px;font-size:12.5px;color:var(--tx)}#acs .m{color:var(--mu)}#acl{display:flex;justify-content:center;gap:14px;font-size:11.5px;color:var(--mu);padding:0 12px 6px;white-space:nowrap;overflow:hidden}#acl b{color:var(--tx);font-weight:600}#acl span.i{overflow:hidden;text-overflow:ellipsis;max-width:48vw}#sheet.hid #acl{display:none}#acl{align-items:center}#acl .i[data-a]{cursor:pointer}#acl .lk,#acl .pm{flex:0 0 auto;height:24px;padding:0 9px;border-radius:12px;background:var(--panel2);color:var(--mu);border:1px solid var(--bd);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px}#acl .lk svg{width:13px;height:13px;flex:none}#acl .lk.open{background:var(--buy);color:#fff;border-color:transparent}#acl .pm.live{background:var(--red);color:#fff;border-color:transparent}#acl .lk span:empty{display:none}#acm{position:fixed;z-index:60;min-width:220px;max-width:calc(100vw - 16px);max-height:50vh;overflow-y:auto;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:6px;box-shadow:0 -8px 24px rgba(0,0,0,.55)}#acm .ah{font-size:11px;color:var(--mu);padding:4px 8px 6px}#acm button{display:flex;align-items:center;gap:6px;width:100%;padding:11px 10px;border-radius:8px;background:none;color:var(--tx);font-size:14px;text-align:left}#acm button.on{background:var(--panel2)}#acm b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#acm i{font-style:normal;font-variant-numeric:tabular-nums;font-size:13px}#acl .i[data-a="racct"]::after{content:"▴";margin-left:4px;color:var(--mu);font-size:10px}#acl .ey{padding:0 7px}@media(max-width:380px){#acl{gap:7px;padding:0 6px 6px}#acl .lk,#acl .pm{padding:0 7px}#acl .ey{padding:0 5px}}#acl .ey.on{color:var(--tx);border-color:var(--mu)}
 .ct.on{color:var(--tx);border-color:var(--buy)}.ct.pn{color:var(--tx);border-color:var(--bd)}.ct.ic{padding:0 9px;font-size:14px}.ct.ic.on{background:var(--buy);color:#fff}
 .tin,input{-webkit-user-select:text;user-select:text}
 canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -299,6 +299,7 @@ header{padding:4px 10px 0}
       @keyframes vtLoad { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
     
 #vtSplash .vs-info{position:relative;font-size:13px;letter-spacing:.06em;color:rgba(244,244,247,.6);margin-top:-6px}
+#vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}#vtSplash .vs-logo{width:min(64vmin,80vw,620px);max-width:100%;flex:none}#vtSplash .vs-logo img{max-width:100%;object-fit:contain}#vtSplash .vs-bar{width:min(64vmin,80vw,620px);max-width:100%}#vtSplash .vs-slogan{font-size:clamp(14px,4.4vw,32px);letter-spacing:.16em;max-width:100%;box-sizing:border-box}
 #lgerr{margin-top:8px;font-size:12px;color:var(--loss);min-height:16px}
 </style>
 <div id="toast"></div><div id="lg"><div id="lgc"></div></div>
@@ -603,7 +604,7 @@ var ui={qty:1,type:"mkt",px:0,bracket:true,sl:20,tp:40,confirm:false,vp:true,lin
 function mark(){return Pz.qty>0?bid:ask}
 function openPnl(){return Pz.qty?Pz.qty*(mark()-Pz.avg)*TV:0}
 function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:openPnl();return realized-fees+openPnl()}
-function toast(m){var e=$("toast");e.textContent=m;e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove("show")},2600)}
+function toast(m){var e=$("toast");e.textContent=acNs(m);e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove("show")},2600)}
 function applyFill(side,qty,px,why){
   var sg=side==="B"?1:-1,q=qty,before=Pz.qty;
   if(Pz.qty!==0&&Math.sign(Pz.qty)!==sg){
@@ -665,10 +666,20 @@ function checkOrders(){
   });
   if(hit)renderAll();
 }
+/* Kontoauswahl im Trader (09.12.2026, Chris): Tippen auf das Konto öffnet nach oben ein Menü mit allen Rithmic-Konten (Tages-P&L daneben). */
+function acMenu(){var m=$("acm");if(m){m.remove();return}var RL=rAccts();if(!RL.length){toast("Kein Rithmic-Konto verbunden");return}
+  var el=document.querySelector('#acl [data-a="racct"]'),r=el?el.getBoundingClientRect():{left:8,top:innerHeight-200,width:0},st=RITH.state(),B=st&&st.balances||{},cur=rAcct();
+  m=document.createElement("div");m.id="acm";
+  m.innerHTML='<div class="ah">Konto zum Handeln</div>'+RL.map(function(id){var v=B[id]&&B[id].dayPnl;return '<button data-acc="'+String(id).replace(/"/g,"&quot;")+'"'+(id===cur?' class="on"':'')+'><span class="dt'+(id===cur?' g':'')+'"></span><b>'+acN(id).replace(/</g,"&lt;")+'</b>'+(v!=null&&isFinite(v)?'<i class="'+(v<0?"neg":"pos")+'">'+fd(v,true)+'</i>':'')+'</button>'}).join("");
+  document.body.appendChild(m);var w=m.offsetWidth;m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+"px";m.style.bottom=(innerHeight-r.top+6)+"px";
+  m.onclick=function(e){var b=e.target.closest("[data-acc]");if(!b)return;e.stopPropagation();S.rAcct=b.dataset.acc;saveS();m.remove();acStrip.h=null;renderAll();toast("Handelt mit: "+acN(S.rAcct))};
+  setTimeout(function(){document.addEventListener("pointerdown",function off(e){if(!m.contains(e.target)){m.remove();document.removeEventListener("pointerdown",off,true)}},true)},0)}
 function act(a){
   if(a==="lock")return lkToggle();
+  if(a==="eye"){S.hideAcct=!S.hideAcct;saveS();acStrip.h=null;renderAll();toast(S.hideAcct?"Konten verdeckt":"Konten sichtbar");return}
+  if(a==="trd"){S.showTr=!S.showTr;saveS();acStrip.h=null;renderTrade();draw();toast(S.showTr?"Trades im Chart an":"Trades im Chart aus");return}
   if(a==="pm"){PM.live=!PM.live;toast(PM.live?"LIVE: neue Einstiege gehen echt an Rithmic":"Probelauf: neue Einstiege werden nur geprüft, nichts gesendet");renderTrade();return}
-  if(a==="racct"){var RL=rAccts();if(RL.length>1){S.rAcct=RL[(RL.indexOf(rAcct())+1)%RL.length];saveS();toast("Konto: "+S.rAcct)}return}
+  if(a==="racct"){acMenu();return}
   if(LIVEM){var ac=rAcct(),O=RITH.ORD;
     if(a==="flat"){O.closeAll({account:ac,live:true}).then(liveDone,liveErr);return}
     if(a==="be"){O.breakEven({account:ac,market:SIMK,ticks:S.beTicks||0,live:true}).then(liveDone,liveErr);return}
@@ -882,6 +893,12 @@ function t2i(cs,t,n,tsm,bt){if(!hasT(cs,n))return (n-1)-(bt-t)/tsm;if(t>=cs[n-1]
   var lo=0,hi=n-1;while(hi-lo>1){var md=(lo+hi)>>1;if(cs[md].t<=t)lo=md;else hi=md}return lo+(t-cs[lo].t)/Math.max(1,cs[hi].t-cs[lo].t)}
 function i2t(cs,x,n,tsm,bt){if(!hasT(cs,n))return bt-((n-1)-x)*tsm;var i=Math.floor(x);if(i>=n-1)return cs[n-1].t+(x-(n-1))*tsm;if(i<0)return cs[0].t+x*tsm;return cs[i].t+(x-i)*(cs[i+1].t-cs[i].t)}
 var LKC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+/* Auge (09.12.2026, Chris): Kontonummern verdecken – Apex als PA-APEX-*****, Next Prop als NextPro*****. */
+var EYO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><path d="M3 3l18 18"/></svg>';
+function acN(id){id=String(id==null?"":id);if(!S.hideAcct||!id||id==="\u2013"||/\s/.test(id))return id;if(/apex/i.test(id))return "PA-APEX-*****";var m=/^[A-Za-z-]+/.exec(id);return (m?m[0]:id.slice(0,2))+"*****"}
+function acIds(){var o={},st=RITH.state();try{(st&&st.accounts||[]).forEach(function(a){if(a.id)o[a.id]=1});Object.keys(st&&st.balances||{}).forEach(function(k){o[k]=1});(RITH.copy.state().fol||[]).forEach(function(f){if(f.a)o[f.a]=1});if(S.rAcct)o[S.rAcct]=1}catch(e){}return Object.keys(o).filter(function(k){return k.length>=4}).sort(function(a,b){return b.length-a.length})}
+function acNs(t){if(!S.hideAcct||t==null)return t;t=String(t);acIds().forEach(function(id){if(t.indexOf(id)>=0)t=t.split(id).join(acN(id))});return t.replace(/\b(?:PA-)?APEX-[\w-]*\d[\w-]*/gi,"PA-APEX-*****").replace(/\bNXTPRO\d+\b/gi,"NXTPRO*****")}
 var LKO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>';
 
 /* echter Copy-Trader (Rithmic): Schalter der Gruppe = echter Copy, solange das Handy verbunden ist */
@@ -903,7 +920,7 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 /* ---------- Rendering: DOM ---------- */
 function renderHead(){
   var fa=feedAcct(),lq=LIVEM&&liveQ(SIMK),m0=MK[SIMK],r0=RITH.rootOf(SIMK);$("hfd").style.color=lq?"var(--buy2)":"var(--mu)";$("hfl").textContent=lq?"Live · Rithmic":rithLive()?"Warte auf Kurse":"Nicht verbunden";
-  $("mkSub").textContent=lq?(r0&&r0!==liveBase(SIMK)?"M":"")+lq.contract+" · "+(rAcct()||"–")+" · Live":rithLive()?"Rithmic verbunden · "+(rAcct()||"–"):"Rithmic: Zahnrad › Konto";
+  $("mkSub").textContent=acNs(lq?(r0&&r0!==liveBase(SIMK)?"M":"")+lq.contract+" · "+(rAcct()||"–")+" · Live":rithLive()?"Rithmic verbunden · "+(rAcct()||"–"):"Rithmic: Zahnrad › Konto");
   $("hpx").textContent=lq?fp(bid):"–";
   var pnl=openPnl(),h;
   if(!LIVEM)h='<span class="sub">'+(rithLive()?"Warte auf echte Kurse für "+MKT.n:"Ohne Rithmic keine Kurse, Konten und Orders")+'</span>';
@@ -917,14 +934,14 @@ function acStrip(){
   var CD=cpData(),G=cpG(),nf=(G.fol||[]).filter(function(f){return f.on}).length,cpon=!!CD.on;
   var l1='<span class="dt'+(on?' g':'')+'"></span><b>'+String(nm).replace(/</g,"&lt;")+'</b> <span class="m">'+(on?(rit?'verbunden · Rithmic live':'Rithmic getrennt'):'nicht verbunden')+'</span>';
   var l2='<span class="dt'+(cpon?' g':'')+'"></span>Copy-Trader <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> <span class="m">'+(cpon?'an · '+nf+' Folgekonto'+(nf===1?'':'en'):'aus')+'</span>';
-  var lk=lkLeft(),ra=rAcct(),hl='<button class="lk'+(lk?' open':'')+'" data-a="lock" aria-label="Order-Schloss: '+(lk?'offen':'zu')+'">'+(lk?LKO:LKC)+'<span id="lkT"></span></button>';
-  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button><span class="i" data-a="racct"><span class="dt g"></span><b>'+String(ra||"–").replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
+  var lk=lkLeft(),ra=rAcct(),hl='<button class="lk'+(lk?' open':'')+'" data-a="lock" aria-label="Order-Schloss: '+(lk?'offen':'zu')+'">'+(lk?LKO:LKC)+'<span id="lkT"></span></button><button class="lk ey'+(S.hideAcct?' on':'')+'" data-a="eye" aria-label="Konten '+(S.hideAcct?'zeigen':'verdecken')+'">'+(S.hideAcct?EYC:EYO)+'</button><button class="lk ey'+(S.showTr?' on':'')+'" data-a="trd" aria-label="Trades im Chart '+(S.showTr?'ausblenden':'einblenden')+'">'+TRI+'</button>';
+  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button><span class="i" data-a="racct"><span class="dt g"></span><b>'+String(acN(ra||"–")).replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
     var CS=RITH.copy.state();
-    l1='<span class="dt g"></span><b>'+String(ra).replace(/</g,"&lt;")+'</b> <span class="m">Rithmic live · Einstiege '+(PM.live?'LIVE':'im Probelauf')+'</span>';
-    l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>'+(CS.exits?'nur noch Ausstiege':'läuft echt')+'</b> <span class="m">→ '+CS.fol.map(function(f){return f.a+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>'+(CPW.err?'<b class="neg">'+CPW.err.replace(/</g,"&lt;")+'</b><br>':''):CPW.err?'<b class="neg">'+CPW.err.replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
-  else hl+='<span class="i"><span class="dt'+(on?' g':'')+'"></span><b>'+String(nm).replace(/</g,"&lt;")+'</b></span><span class="i"><span class="dt'+(cpon?' g':'')+'"></span>Copy: <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> '+(cpon?'an':'aus')+'</span>';
-  if($("acl")&&hl!==acStrip.h){$("acl").innerHTML=hl;acStrip.h=hl}if($("lkT"))$("lkT").textContent=lkText();
-  if($("acs"))$("acs").innerHTML='<div>'+l1+'</div><div>'+l2+'</div>';
+    l1='<span class="dt g"></span><b>'+String(acN(ra)).replace(/</g,"&lt;")+'</b> <span class="m">Rithmic live · Einstiege '+(PM.live?'LIVE':'im Probelauf')+'</span>';
+    l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>'+(CS.exits?'nur noch Ausstiege':'läuft echt')+'</b> <span class="m">→ '+CS.fol.map(function(f){return acN(f.a)+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>'+(CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':''):CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
+  else hl+='<span class="i"><span class="dt'+(on?' g':'')+'"></span><b>'+String(acN(nm)).replace(/</g,"&lt;")+'</b></span><span class="i"><span class="dt'+(cpon?' g':'')+'"></span>Copy: <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> '+(cpon?'an':'aus')+'</span>';
+  hl=acNs(hl);if($("acl")&&hl!==acStrip.h){$("acl").innerHTML=hl;acStrip.h=hl}if($("lkT"))$("lkT").textContent=lkText();
+  if($("acs"))$("acs").innerHTML=acNs('<div>'+l1+'</div><div>'+l2+'</div>');
 }
 function renderTrade(){
   acStrip();
@@ -970,7 +987,7 @@ function renderOrders(){
   log.slice(0,8).forEach(function(l){
     h+='<div class="oi"><span>'+l.time.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+' · '+(l.side==="B"?"Kauf":"Verkauf")+' '+l.qty+' <span class="sub">'+l.why+'</span></span><b>'+fp(l.px)+'</b></div>';
   });
-  $("ord").innerHTML=h+'</div>';
+  $("ord").innerHTML=acNs(h+'</div>');
 }
 function cpCard(){
   if(LIVEM||rithLive()){var CS=RITH.copy.state();if(!CS.on&&!CPW.err&&!CS.ev.length)return '';
@@ -1029,7 +1046,11 @@ function renderAcc(){
   var d=dayPnl(),B=LIVEM&&LIVEPNL?LIVEPNL:(function(){var st=RITH.state(),a=rAcct();return st&&st.state==="connected"&&a?st.balances[a]:null})(),fx=function(v,s){return v==null||!isFinite(v)?"–":fd(v,s)};
   var n=new Date(),end=new Date(n);end.setHours(22,15,0,0);var ms=end-n,cd;
   if(ms>0){cd=Math.floor(ms/36e5)+" h "+String(Math.floor(ms%36e5/6e4)).padStart(2,"0")+" min"}else cd="Pause bis 0:00";
+  /* Gesamt-P&L aller Konten (09.12.2026, Chris): Summe der Tages-P&L, die Rithmic je Konto meldet */
+  var stA=RITH.state(),BA=stA&&stA.state==="connected"?stA.balances||{}:{},ka=Object.keys(BA).filter(function(k){return BA[k]&&BA[k].dayPnl!=null&&isFinite(BA[k].dayPnl)}).sort(),tot=ka.reduce(function(s,k){return s+BA[k].dayPnl},0);
   var h='<div class="kpis">'+
+  '<div class="kpi" style="grid-column:span 2"><div class="l">Gesamt-P&amp;L heute · '+(ka.length?ka.length+' Konto'+(ka.length===1?'':'en'):'keine Konten')+'</div><div class="v '+(tot<0?"neg":"pos")+'">'+(ka.length?fd(tot,true):"–")+'</div>'+
+  (ka.length>1?'<div class="accl">'+ka.map(function(k){var v=BA[k].dayPnl;return '<span><i>'+k.replace(/</g,"&lt;")+'</i><b class="'+(v<0?"neg":"pos")+'">'+fd(v,true)+'</b></span>'}).join("")+'</div>':'')+'</div>'+
   '<div class="kpi"><div class="l">Tages-P&amp;L'+(rAcct()?' · '+rAcct().replace(/</g,"&lt;"):'')+'</div><div class="v '+(B&&B.dayPnl<0?"neg":"pos")+'">'+fx(B&&B.dayPnl,true)+'</div></div>'+
   '<div class="kpi"><div class="l">Kontostand</div><div class="v">'+fx(B&&B.balance)+'</div></div>'+
   '<div class="kpi"><div class="l">Position '+MKT.n+'</div><div class="v">'+(LIVEM?(Pz.qty?(Pz.qty>0?"Long ":"Short ")+Math.abs(Pz.qty):"Flat"):"–")+'</div></div>'+
@@ -1041,7 +1062,7 @@ function renderAcc(){
   '<div class="rule">Auszahlung: Gewinn über Threshold 2.500 $, Consistency erfüllt (bester Trade max. 30 %, bester Tag max. 20 %).</div>'+
   '<div class="rule">Gebühren: 2,50 $ pro Mini und Seite, 0,50 $ pro Micro und Seite.</div>'+
   '<div class="rule">Alle Zahlen oben kommen direkt von Rithmic. Ohne Verbindung steht dort „–“.</div></div>';
-  $("acc").innerHTML=h;
+  $("acc").innerHTML=acNs(h);
 }
 function renderAll(){renderHead();renderTrade();renderOrders();renderAcc();draw()}
 
@@ -1081,6 +1102,43 @@ function axTags(g,pw,axW,ph){
   var Y=V0.p2y,st=function(p,bg,fg){var y=Y(p);if(y<8||y>ph-8)return;tag(g,pw+1,y,axW-2,fp(p),bg,fg)};
   if(ui.lines&&CURCH.mkt===SIMK){orders.forEach(function(o){var buy=o.side==="B";st(o.p,o.br?(o.k==="stop"?th().sell:th().buy):(buy?th().buy:th().sell),"#fff")})}
   alr().forEach(function(a){st(a.p,"#f2c14e","#1a1300")})}
+/* Trades im Chart (09.12.2026, Chris): Pfeil am Einstieg und am Ausstieg, Spitze genau am Fill-Preis, feste Pixelgröße (bleibt bei jedem Zoom lesbar).
+   Quelle: die Order-Meldungen von Rithmic (Fills des Tages, beim Verbinden als Snapshot), nur das angezeigte Konto. Felder wie lib/rithmic-journal.js der Station. */
+var TRI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9M2.5 12.5 6 9l3.5 3.5"/><path d="M18 4v11M14.5 11.5 18 15l3.5-3.5"/></svg>';
+var FC={k:"",L:[]};
+function fTime(f){var d=String(f[110310]||""),t=String(f[110309]||"");if(/^\d{8}$/.test(d)&&/^\d\d:\d\d:\d\d$/.test(t))return Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),+t.slice(0,2),+t.slice(3,5),+t.slice(6,8));return (Number(f[150100])||0)*1000}
+function fillsNow(){var st=RITH.state();if(!st||!st.orders)return [];var a=rAcct(),k=st.orders.length+"|"+a+"|"+(st.info&&st.info.since);if(FC.k===k)return FC.L;
+  var seen={},out=[];st.orders.forEach(function(o){var f=o.f||{};if(f[120001]!=="fill"&&f[153625]!==5)return;if(String(f[154008]||"")!==a)return;
+    var snap=f[110121]===1,q=Number(snap?f[154111]||f[110308]:f[110308])||0,px=Number(snap?f[110322]||f[110307]:f[110307])||0,sd=f[112003]===1?1:f[112003]===2?-1:0,ms=fTime(f);
+    if(!q||!px||!sd||!ms)return;var key=f[110300]+"|"+(f[110311]||ms);if(seen[key])return;seen[key]=1;
+    out.push({ms:ms,sd:sd,q:q,px:px,c:String(f[110100]||""),o:String(f[110300]||"")})});
+  out.sort(function(x,y){return x.ms-y.ms||(x.o<y.o?-1:1)});
+  /* Einstieg = Position wächst (oder startet bei 0), Ausstieg = Position wird kleiner; ein Ausstieg verbindet sich mit dem ersten Einstieg des Trades */
+  var pos={},L=[];out.forEach(function(x){var p=pos[x.c]||(pos[x.c]={q:0,e:null}),q0=p.q,q1=q0+x.sd*x.q;
+    if(q0===0||Math.sign(q0)===x.sd){x.ex=false;if(!p.e)p.e=x}
+    else{x.ex=true;x.en=p.e;if(q1===0)p.e=null;else if(Math.sign(q1)===x.sd)p.e=x}
+    p.q=q1;L.push(x)});
+  FC.k=k;FC.L=L;return L}
+function drawFills(g,pw,ph,xi,yt,n,bw,tsm,bt0){
+  var root=liveBase(CURCH.mkt);if(!root||!n)return;var L=fillsNow().filter(function(x){var r=RITH.rootOf(x.c);return r&&r.replace(/^M(?=NQ$|ES$|CL$|GC$)/,"")===root});if(!L.length)return;
+  var c=th(),cB="rgb("+c.buyRGB+")",cS="rgb("+c.sellRGB+")",cs=candles;
+  function X(ms){var i=Math.floor(t2i(cs,ms,n,tsm,bt0)+1e-6);return xi(i)+bw/2}
+  function Y(px){return yt(px/TICK)}
+  /* Verbindung Einstieg → Ausstieg */
+  g.save();g.setLineDash([4,3]);g.lineWidth=1.3;
+  L.forEach(function(x){if(!x.ex||!x.en)return;var x0=X(x.en.ms),y0=Y(x.en.px),x1=X(x.ms),y1=Y(x.px);if(Math.max(x0,x1)<0||Math.min(x0,x1)>pw)return;
+    var win=(x.px-x.en.px)*(-x.sd)>0;g.strokeStyle=win?c.gain:c.loss;g.globalAlpha=.8;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()});
+  g.restore();
+  var aw=7,ah=11,tl=Math.max(8,Math.min(bw*.9,18));
+  L.forEach(function(x){var cx=X(x.ms),y=Y(x.px);if(cx<-12||cx>pw+12||y<-14||y>ph+14)return;var col=x.sd>0?cB:cS,d=x.sd>0?1:-1;
+    /* Preisstrich genau am Fill */
+    g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(cx-tl/2,y);g.lineTo(cx+tl/2,y);g.stroke();
+    /* Pfeil: Kauf von unten nach oben (Spitze am Preis), Verkauf von oben nach unten */
+    g.beginPath();g.moveTo(cx,y+d*1);g.lineTo(cx-aw,y+d*(ah+1));g.lineTo(cx-aw*.38,y+d*(ah+1));g.lineTo(cx-aw*.38,y+d*(ah+8));g.lineTo(cx+aw*.38,y+d*(ah+8));g.lineTo(cx+aw*.38,y+d*(ah+1));g.lineTo(cx+aw,y+d*(ah+1));g.closePath();
+    g.lineWidth=1.6;g.strokeStyle="rgba(0,0,0,.75)";g.stroke();
+    if(x.ex){g.fillStyle=c.cbg||"#000";g.fill();g.strokeStyle=col;g.lineWidth=1.8;g.stroke()}else{g.fillStyle=col;g.fill()}
+    if(x.q>1){g.font="600 9px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillStyle=c.tx;g.fillText(x.q,cx,y+d*(ah+15))}
+  })}
 function posLines(g,V,x0,x1,yf){
   var a=[],q=Math.abs(Pz.qty);
   if(Pz.qty)a.push({p:Pz.avg,c:"#d4a514",tc:openPnl()>=0?th().gain:th().loss,t:(Pz.qty>0?"L ":"S ")+q+(S.pnlMode==="usd"?"  "+fd(openPnl(),true):S.pnlMode==="ticks"?"  "+pnlTicks():""),d:[],w:2.6});
@@ -1299,6 +1357,7 @@ function drawChart(){
   drawInd(g,i0,i1,n,xi,yt);
   drawDrawings(g,pw,ph,ps,bw);
   drawAlarms(g,pw,ph);
+  if(S.showTr)drawFills(g,pw,ph,xi,yt,n,bw,tsm,bt0);
   CURPANE.jump.classList.toggle("show",V0.vEnd<n-.6);
   if(ui.lines&&CURCH.mkt===SIMK)posLines(g,V0,0,pw,yt);
   var ly=yt(cur.c);g.strokeStyle=th().tx;g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(0,ly);g.lineTo(pw,ly);g.stroke();g.setLineDash([]);
@@ -1421,7 +1480,7 @@ function drawTPO(){
 }
 /* ----- Heatmap ----- */
 var SCALE=[[0,[5,7,10]],[.45,[1,108,157]],[.62,[188,188,189]],[.77,[206,206,2]],[.88,[208,127,2]],[.96,[190,49,45]],[1,[124,32,30]]];
-var heat={low:55,up:1,con:92,bri:100,bubbles:true,book:true,bbo:true,cs:"theme",rm:0,bmin:2,bmax:26,bvol:0,bagg:true,bext:true,bline:true},LUT=[];
+var heat={low:55,up:1,con:92,bri:100,bubbles:true,book:true,bbo:true,cs:"theme",rm:0,bmin:2,bmax:26,bvol:0,bagg:true,bext:true,bline:false},LUT=[];
 var PRESETS={low:{low:55,up:1,con:92},mid:{low:35,up:1.5,con:60},high:{low:0,up:2,con:35}};
 function buildLUT(){
   LUT=[];var f=heat.bri/100;
@@ -2155,7 +2214,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #23</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #24</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2699,7 +2758,7 @@ $("mkSel").addEventListener("change",function(){
   if(!LIVEM&&(Pz.qty||orders.length)){toast("Erst Position schließen und Orders löschen");this.value=MKT.n;return}/* live: Position bleibt bei Rithmic, je Markt gespiegelt */
   var ac=activeChart();if(ac)ac.mkt=this.value;setMarket(this.value);toast("Markt gewechselt: "+MKT.n+(liveQ(this.value)?" (Rithmic live)":rithLive()?" (Kurse werden geladen)":" (nicht verbunden)"));
 });
-try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
+try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
