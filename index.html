@@ -397,7 +397,7 @@ function sbSync(){var sb=document.querySelector(".scalebar");if(sb)sb.style.back
 var bid=P0,ask=P0+1,t=0,samples=[],trades=[],walls=[],candles=[],cur=null,bidSz=20,askSz=20;
 function hash(a,b){var h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
 var TFS=[["1s",1],["5s",5],["15s",15],["30s",30],["1m",60],["2m",120],["3m",180],["5m",300],["15m",900],["30m",1800],["1h",3600],["2h",7200],["4h",14400],["1D",86400],["1W",604800]];
-var MAXBARS=9000,histN=0,histOld=0,tfVolF=1,heatT0=0,capWarned=false;
+var MAXBARS=40000,histN=0,histOld=0,tfVolF=1,heatT0=0,capWarned=false;
 var SIMK="NQ",CURCH=null,CURPANE=null,CHS=[],CHID=1,PANES=[];
 function setMktGlobals(k){var m=MK[k];MKT=m;TICK=m.tick;TV=m.tv;DEC=m.dec;CUR=m.cur;VM=m.vol;P0=Math.round(m.px/m.tick)}
 function activeChart(){var p=PANES[S.activePane||0];return p&&p.chart?p.chart:(CHS[0]||null)}
@@ -473,7 +473,7 @@ function loadTPO(ch){
   ch.candles=days;ch.cur=today;ch.baseT=mid;ch.px=anchor;ch.histN=0;ch.histOld=C;
 }
 function loadChart(ch){
-  if(liveQ(ch.mkt)){loadChartLive(ch);return}ch.live=false;ch.gen=(ch.gen||0)+1;
+  if(liveQ(ch.mkt)){loadChartLive(ch);return}ch.live=false;ch.cached=null;ch.gen=(ch.gen||0)+1;
   setMktGlobals(ch.mkt);var pv=CURCH;CURCH=ch;
   if(ch.type==="tpo")loadTPO(ch);
   else{
@@ -483,7 +483,7 @@ function loadChart(ch){
     ch.candles=candles;ch.histN=histN;ch.histOld=histOld;ch.px=anchor;capWarned=false;
     ch.baseT=Math.floor(Date.now()/(ts*1000))*ts*1000;
   }
-  CURCH=pv;setMktGlobals(SIMK);
+  CURCH=pv;setMktGlobals(SIMK);loadChartCache(ch);
 }
 function withChart(ch,pane,fn){
   bindInd(ch);setMktGlobals(ch.mkt);CURCH=ch;CURPANE=pane;candles=ch.candles;cur=ch.cur;histN=ch.histN;histOld=ch.histOld;V0=pane.V;V0.baseT=ch.baseT;
@@ -500,7 +500,7 @@ function altStep(ch){
   var m=MK[ch.mkt],r=Math.random();ch.px=(ch.px||ch.cur.c)+(r<.3?-1:r<.6?1:0)*(1+Math.floor(Math.random()*m.vol));
   var f=Math.random()<.6;if(f)liveTrade(ch,ch.px,Math.random()<.5?"B":"S",1+Math.floor(Math.random()*6));liveBar(ch,ch.px,ch.px,ch.px)}
 function moreHist(){
-  if(CURCH&&CURCH.live)return 0;
+  if(CURCH&&(CURCH.live||CURCH.cached))return 0;
   if(candles.length>=MAXBARS){if(!capWarned){capWarned=true;toast("Maximal "+MAXBARS+" Kerzen geladen")}return 0}
   var add=genHistory(Math.min(chunkN(),MAXBARS-candles.length));V0.vEnd+=add;return add;
 }
@@ -728,26 +728,46 @@ function rithTrade(root,m){var px0=+m.trade_price,sz=Number(m.trade_size)||1,sid
       PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=ch.candles.length-1.5)pn.V.vEnd=ch.candles.length})}
     if(px>c.h)c.h=px;if(px<c.l)c.l=px;c.c=px;c.vol=(c.vol||0)+sz;if(side){var f=c.fp[px]||(c.fp[px]=[0,0]);f[side==="B"?1:0]+=sz}ch.px=px});
   if(LIVEM&&liveBase(SIMK)===root&&side){trades.push({t:t,p:Math.round(px0/TICK),sz:sz,s:side});if(trades.length>4200)trades.splice(0,600)}}
-function loadChartLive(ch){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(10,Math.max(1,ch.days||1));
-  ch.live=true;ch.loading=true;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
-  function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()}
-  function bad(e){if(ch.gen!==gen)return;ch.loading=false;ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
-  if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;ch.candles=[d0];ch.cur=d0;ch.baseT=mid0;
-    RITH.bars(base,now-days*86400-86400,now+60,2,1).then(function(rows){if(ch.gen!==gen||!ch.live)return;var by={},L=[],last=-1;
+/* (09.12.2026, Chris) Kerzen-Speicher wie die Station (data/feedbars): Rithmic-Kerzen bleiben am Handy (IndexedDB) und
+   erscheinen ohne Anmeldung als „Rithmic-Verlauf · Stand … · nicht live“. Nach der Anmeldung lädt der Chart wieder von Rithmic. */
+var KS=(function(){var dbp=null;function db(){if(!dbp)dbp=new Promise(function(res,rej){try{var r=indexedDB.open("vtm-kerzen",1);r.onupgradeneeded=function(){r.result.createObjectStore("k")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return dbp}
+  function put(k,v){return db().then(function(d){return new Promise(function(res){var tx=d.transaction("k","readwrite");tx.objectStore("k").put(v,k);tx.oncomplete=res;tx.onerror=res;tx.onabort=res})}).catch(function(){})}
+  function get(k){return db().then(function(d){return new Promise(function(res){var r=d.transaction("k").objectStore("k").get(k);r.onsuccess=function(){res(r.result||null)};r.onerror=function(){res(null)}})}).catch(function(){return null})}
+  return{put:put,get:get}})();
+var KSMAX=45000;
+function ksKey(ch,base){return (base||liveBase(ch.mkt))+"|"+(ch.type==="tpo"?"tpo":tfOf(ch))}
+function ksSave(ch,base,rows){if(!rows||!rows.length)return;KS.put(ksKey(ch,base),{at:Date.now(),rows:rows.slice(-KSMAX).map(function(r){return[r.t,r.o,r.h,r.l,r.c,r.v||0]})})}
+/* laufende Kerzen alle 60 s und beim Verlassen mitschreiben (TPO behält den Stand vom Laden) */
+function ksSaveLive(){CHS.forEach(function(ch){if(!ch.live||ch.loading||ch.type==="tpo"||!ch.candles||ch.candles.length<2)return;var tk=MK[ch.mkt].tick,f=function(x){return +(x*tk).toFixed(6)};
+  KS.put(ksKey(ch),{at:Date.now(),rows:ch.candles.slice(-KSMAX).filter(function(b){return b.t!=null}).map(function(b){return[b.t,f(b.o),f(b.h),f(b.l),f(b.c),Math.round(b.vol||0)]})})})}
+function loadChartCache(ch){var g2=ch.gen;KS.get(ksKey(ch)).then(function(v){if(!v||!v.rows||!v.rows.length||ch.gen!==g2||ch.live)return;
+  var tk=MK[ch.mkt].tick,rows=v.rows.map(function(a){return{t:a[0],o:a[1],h:a[2],l:a[3],c:a[4],v:a[5]}});
+  if(ch.type==="tpo")ingestTPO(ch,rows,tk,Math.min(365,Math.max(1,ch.days||30)),null);else{ch.candles=[];ingestCandles(ch,rows,tk,tfOf(ch))}
+  ch.tfVolF=1;ch.histN=0;ch.cached=v.at;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()})}
+function cacheTag(pn,ch){var g=pn.g,d=new Date(ch.cached),c=th(),tx="Rithmic-Verlauf · Stand "+String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+". "+clk(ch.cached)+" · nicht live";
+  g.font="600 11px -apple-system,sans-serif";var room=pn.cv.clientWidth-60-56,w=g.measureText(tx).width+14;if(w>room){tx="Stand "+clk(ch.cached)+" · nicht live";w=g.measureText(tx).width+14}var x=Math.max(56,pn.cv.clientWidth-60-w-4);var y=ch.type==="tpo"?30:6;g.fillStyle="rgba(18,18,24,.9)";g.fillRect(x,y,w,20);g.fillStyle=c.mu;g.textAlign="left";g.textBaseline="middle";g.fillText(tx,x+7,y+10)}
+function ingestTPO(ch,rows,tk,days,d0){var by={},L=[],last=-1;
       rows.forEach(function(r){if(r.t===last)return;last=r.t;var dt=new Date(r.t),mid=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime(),d=by[mid],o=Math.round(r.o/tk),h=Math.round(r.h/tk),l=Math.round(r.l/tk),c=Math.round(r.c/tk);
         if(!d){d=by[mid]=mkDay(mid);d.o=o;L.push(d)}var j=Math.floor((dt.getHours()*60+dt.getMinutes())/30),per=r.v/(h-l+1);
         for(var k=l;k<=h;k++){var a=d.tpo[k]||(d.tpo[k]=[]);if(a[a.length-1]!==j)a.push(j);d.vol[k]=(d.vol[k]||0)+per}if(h>d.h)d.h=h;if(l<d.l)d.l=l;d.c=c});
-      if(!L.length)L=[d0];L=L.slice(-days);ch.candles=L;ch.cur=L[L.length-1];ch.baseT=ch.cur.t;fin()},bad);return}
-  var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0;
-  var type,per,from;if(ts<60){type=1;per=ts;from=now-Math.min(4*3600,ts*1500)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=1;from=now-Math.min(10*86400,Math.max(days*86400,130*ts))}
-  RITH.bars(base,from,now+60,type,per).then(function(rows){if(ch.gen!==gen||!ch.live)return;var out=[],cur=null,last=-1,T=ts*1000;
+      if(!L.length)L=[d0];L=L.slice(-days);ch.candles=L;ch.cur=L[L.length-1];ch.baseT=ch.cur.t;}
+function ingestCandles(ch,rows,tk,ts){var out=[],cur=null,last=-1,T=ts*1000;
     rows.forEach(function(r){if(r.t===last)return;last=r.t;var b0=Math.floor(r.t/T)*T,o=Math.round(r.o/tk),h=Math.round(r.h/tk),l=Math.round(r.l/tk),c=Math.round(r.c/tk);
       if(!cur||cur.t!==b0){cur={t:b0,o:o,h:h,l:l,c:c,vol:0,fp:{},vd:{}};out.push(cur)}if(h>cur.h)cur.h=h;if(l<cur.l)cur.l=l;cur.c=c;cur.vol+=r.v;
       /* Kerzen vom Server haben kein Volumen je Preis: fürs Volumenprofil wird das Minutenvolumen gleichmäßig über die Spanne verteilt (vd). Der Footprint bleibt leer (nur echte Trades). */
       var pv=r.v/(h-l+1);for(var k=l;k<=h;k++){var e=cur.vd[k]||(cur.vd[k]=[0,0]);e[0]+=pv}});
     var lh=out[out.length-1],live=ch.candles.filter(function(b){return !lh||b.t>lh.t});
     ch.candles.forEach(function(b){if(lh&&b.t===lh.t){lh.h=Math.max(lh.h,b.h);lh.l=Math.min(lh.l,b.l);lh.c=b.c;lh.fp=b.fp}});
-    ch.candles=out.concat(live);if(!ch.candles.length)ch.candles=[ch.cur];ch.cur=ch.candles[ch.candles.length-1];ch.baseT=ch.cur.t;fin()},bad)}
+    ch.candles=out.concat(live);if(!ch.candles.length)ch.candles=[ch.cur];ch.cur=ch.candles[ch.candles.length-1];ch.baseT=ch.cur.t;}
+function loadChartLive(ch){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(365,Math.max(1,ch.days||1));
+  ch.live=true;ch.cached=null;ch.loading=true;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
+  function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()}
+  function bad(e){if(ch.gen!==gen)return;ch.loading=false;ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
+  if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;ch.candles=[d0];ch.cur=d0;ch.baseT=mid0;
+    RITH.bars(base,now-days*86400-86400,now+60,2,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
+  var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0;
+  var type,per,from;if(ts<60){type=1;per=ts;from=now-Math.min(4*3600,ts*1500)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=(ts>=900&&ts%60===0)?ts/60:1;var mxd=Math.max(1,Math.floor(MAXBARS*ts/(23*3600)));from=now-Math.min(Math.min(365,mxd)*86400,Math.max(days*86400,130*ts))}
+  RITH.bars(base,from,now+60,type,per).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
 function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
@@ -1194,8 +1214,8 @@ function noData(cv,g,mk){var d=fit(cv,g),c=th();g.clearRect(0,0,d.w,d.h);g.textA
   var a=!rithLive()?["Keine echten Kurse","Mit Rithmic anmelden: Zahnrad › Konto"]:!liveBase(mk)?["Kein Rithmic-Kurs für "+((MK[mk]||{}).n||mk),"Markt wechseln"]:["Kurse werden geladen …",""];
   g.fillStyle=c.tx;g.font="600 14px -apple-system,sans-serif";g.fillText(a[0],d.w/2,d.h/2-10);g.fillStyle=c.mu;g.font="12px -apple-system,sans-serif";g.fillText(a[1],d.w/2,d.h/2+12)}
 function drawPanes(){
-  PANES.forEach(function(pn,i){if(i>=nPanes())return;var ch=pn.chart;if(!ch)return;if(!ch.live){noData(pn.cv,pn.g,ch.mkt);return}
-    withChart(ch,pn,function(){if(ch.type==="tpo")drawTPO();else drawChart()})})
+  PANES.forEach(function(pn,i){if(i>=nPanes())return;var ch=pn.chart;if(!ch)return;if(!ch.live&&!ch.cached){noData(pn.cv,pn.g,ch.mkt);return}
+    withChart(ch,pn,function(){if(ch.type==="tpo")drawTPO();else drawChart()});if(!ch.live&&ch.cached)cacheTag(pn,ch)})
 }
 var SESC=["#8a8f9c","#f4f4f7","#4aa3ff"];function sesOf(j){return j<16?0:j<33?1:2}
 function tpoCfg(){var t=S.tpo||(S.tpo={}),D={col:"ses",sp:true,wk:true,vp:true,tPOC:true,tVAH:true,tVAL:true,vPOC:true,vVAH:true,vVAL:true};for(var k in D)if(t[k]===undefined)t[k]=D[k];return t}
@@ -1765,9 +1785,9 @@ function renderTF(){
   var ch=activeChart(),h='<div class="sub" style="margin-bottom:2px">Chart-Typ</div><div class="tfg"><button class="chip'+(ch.type==="candle"?' sel':'')+'" data-ty="candle">Kerzen / Footprint</button><button class="chip'+(ch.type==="tpo"?' sel':'')+'" data-ty="tpo">TPO + Volumenprofil</button></div>';
   h+='<div class="sub" style="margin:10px 0 2px">Markt dieses Charts</div><div class="tfg">'+Object.keys(MK).map(function(k){return '<button class="chip'+(k===ch.mkt?' sel':'')+'" data-mk="'+k+'">'+MK[k].n+'</button>'}).join("")+'</div>';
   if(ch.mkt!==SIMK)h+='<div class="sub" style="margin-top:4px">Nur Ansicht – gehandelt wird '+MK[SIMK].n+' (Kopfzeile)</div>';
-  if(ch.type==="tpo"){h+='<div class="sub" style="margin:10px 0 2px">Tage im Chart</div><div class="tfg">'+[5,10,30,90,180,360].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+'</button>'}).join("")+'</div>'+tpoUI()+'<div class="sub" style="margin-top:8px">'+ch.candles.length+' Tage geladen · Doppeltipp auf einen Tag = Split (beliebig viele Tage, nochmal tippen = zusammen)</div>'}
+  if(ch.type==="tpo"){h+='<div class="sub" style="margin:10px 0 2px">Tage im Chart</div><div class="tfg">'+[5,10,30,90,180,365].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+'</button>'}).join("")+'</div>'+tpoUI()+'<div class="sub" style="margin-top:8px">'+ch.candles.length+' Tage geladen · Doppeltipp auf einen Tag = Split (beliebig viele Tage, nochmal tippen = zusammen)</div>'}
   else{h+='<div class="sub" style="margin:10px 0 2px">Zeitrahmen</div><div class="tfg">'+TFS.map(function(t){return '<button class="chip'+(t[0]===ch.tf?' sel':'')+'" data-tf="'+t[0]+'">'+t[0]+'</button>'}).join("")+'</div>';
-    h+='<div class="sub" style="margin:10px 0 2px">Verlauf laden</div><div class="tfg">'+[1,3,5,10,30].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+(d===1?' Tag':' Tage')+'</button>'}).join("")+'<button class="chip" data-more="1">+ mehr laden</button></div>';
+    h+='<div class="sub" style="margin:10px 0 2px">Verlauf laden</div><div class="tfg">'+[1,3,5,10,30,90,365].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+(d===1?' Tag':' Tage')+'</button>'}).join("")+'<button class="chip" data-more="1">+ mehr laden</button></div>';
     h+='<div class="sub" style="margin-top:8px">'+ch.candles.length+' Kerzen geladen (max. '+MAXBARS+') · beim Zurückwischen lädt der Chart automatisch nach</div>'}
   h+=rmUI(ch);$("tfp").innerHTML=h;
 }
@@ -2018,7 +2038,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #13</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #14</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2497,8 +2517,8 @@ try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;i
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
-applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=accList().filter(function(a){return a.feed==="Rithmic"})[0]||accList()[0];if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",saveS);document.addEventListener("visibilitychange",saveS);
-var _sv2=0;setInterval(function(){if(++_sv2%12===0)saveS();accList().forEach(function(a){if(S.conn[a.id]&&!(rithLive()&&S.cred&&S.cred[a.id]&&S.cred[a.id].real)){S.conn[a.id]=false;renderAcc()}});liveTick();cpLive();if(LIVEM){checkAlarms();if(_sv2%4===0)checkIndAlarms()}renderHead();renderTrade();if(page===3&&RITH.state()&&!document.activeElement.closest("#acc"))renderAcc();if(page===2&&!$("ord").querySelector("button:active"))renderOrders();draw();if(page===3)renderAcc()},250);
+applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=accList().filter(function(a){return a.feed==="Rithmic"})[0]||accList()[0];if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",function(){saveS();ksSaveLive()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")ksSaveLive()});document.addEventListener("visibilitychange",saveS);
+var _sv2=0;setInterval(function(){if(++_sv2%12===0)saveS();if(_sv2%240===0)ksSaveLive();accList().forEach(function(a){if(S.conn[a.id]&&!(rithLive()&&S.cred&&S.cred[a.id]&&S.cred[a.id].real)){S.conn[a.id]=false;renderAcc()}});liveTick();cpLive();if(LIVEM){checkAlarms();if(_sv2%4===0)checkIndAlarms()}renderHead();renderTrade();if(page===3&&RITH.state()&&!document.activeElement.closest("#acc"))renderAcc();if(page===2&&!$("ord").querySelector("button:active"))renderOrders();draw();if(page===3)renderAcc()},250);
 })();
 </script>
 </body>
