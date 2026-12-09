@@ -47,6 +47,7 @@ li::before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height
     <li><span class="btn b">📱 Trade aufs Handy übertragen</span> drücken. Die Station meldet sich sauber bei Rithmic ab und zeigt einen QR-Code.<span class="where">Der Knopf erscheint nur, solange das Profil verbunden ist</span></li>
     <li>QR-Code mit der iPhone-Kamera scannen. VT Mobile öffnet sich mit Gateway, System und Benutzer schon ausgefüllt.<span class="where">Klappt das nicht: „Code kopieren“ und am Handy im Anmeldefenster unter „Übergabe-Code“ einfügen</span></li>
     <li>Am Handy nur noch das <b>Passwort</b> eintippen und <span class="btn b">Verbinden</span>. Position und Orders sind da.</li>
+    <li>War in der Station ein Copy-Trader an, kommt die Gruppe mit, wird am Handy angelegt und <b>eingeschaltet</b>. Sie startet, sobald Rithmic die Positionen geliefert hat; unten im Panel steht dann „Copy an“.<span class="where">Folgekonten einer anderen Rithmic-Anmeldung kann das Handy nicht bedienen – dann startet der Copy nicht und es kommt eine laute Meldung</span></li>
   </ol>
 </section>
 
@@ -62,6 +63,7 @@ li::before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height
   <p class="keep">Abkürzung: Du kannst am PC auch direkt auf „Verbinden“ drücken, ohne das Handy vorher abzumelden. Rithmic wirft das Handy dann selbst raus („Auf einem anderen Gerät angemeldet“).</p>
 </section>
 
-<p class="note">Wichtig: Der Copy-Trader läuft nur in der Station. Solange du am Handy angemeldet bist, kopiert er nichts auf die Folgekonten.</p>
+<p class="note">Wichtig zum Copy-Trader am Handy: Er kopiert nur, solange VT Mobile offen und im Vordergrund ist. Wechselst du die App oder sperrst das iPhone, pausiert iOS die Seite und die Verbindung reißt ab. Er kopiert ausgeführte Orders des Hauptkontos (nicht den Modus „wie der Master“). Weichen die Positionen ab oder bleibt eine Folge-Order hängen, stoppt er laut und kopiert nur noch Ausstiege, bis die Folgekonten flach sind. Nach der Rückgabe an die Station den Copy-Trader dort wieder einschalten.</p>
+<p class="note">Order-Schloss: Unten im Trade-Panel ist das Schloss immer zu. Antippen öffnet es für 5 Minuten für neue Einstiege. Schließen, Break-Even, Gegenrichtung und Orders löschen gehen auch bei geschlossenem Schloss.</p>
 </body>
 </html>
