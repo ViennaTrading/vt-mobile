@@ -1905,13 +1905,20 @@ function drawDrawings(g,pw,ph,ps,bw){
       lbl(g,"TP "+tkT(tT)+" · "+money(tT),xa+4,ty,cU);lbl(g,"SL "+tkT(-sT)+" · "+money(-sT),xa+4,sy,cD);lbl(g,"CRV "+R.toFixed(1).replace(".",",")+(d.dir>0?" · Long":" · Short"),xa+4,ye+(d.dir>0?-9:9),c.tx);
       if(oc&&oc.r!=="pend"&&w>=96){var msg={tp:"✓ Ziel erreicht",sl:"✕ Stop erreicht",both:"? beide in einer Kerze",open:"offen"}[oc.r];lbl(g,msg,xa+w-4,oc.r==="sl"?ys+d.dir*-1*-12:yt2-d.dir*12,oc.r==="tp"?cU:oc.r==="sl"?cD:c.mu,"right")}}
     else if(d.type==="vp"){var t1=Math.min(P[0].t,P[1].t),t2=Math.max(P[0].t,P[1].t),tms=tfSec()*1000,n=candles.length,ia=Math.max(0,Math.ceil(t2i(candles,t1,n,tms,V0.baseT))),ib=Math.min(n-1,Math.floor(t2i(candles,t2,n,tms,V0.baseT)));
-      var xa2=Math.min(a.x,b.x),xb2=Math.max(a.x,b.x);g.strokeStyle=rgbaOf(col,.6);g.setLineDash([4,4]);g.lineWidth=1;g.strokeRect(xa2,2,xb2-xa2,ph-4);g.setLineDash([]);
+      var xa2=Math.min(a.x,b.x),xb2=Math.max(a.x,b.x);
+      /* wie die Trade Station (09.12.2026): Rahmen nur vom Hoch bis zum Tief der Kerzen im Bereich, dazu Hilfslinien bei 50 % und 75 % des POC-Volumens */
+      var fhi=-1e15,flo=1e15;for(var fj=ia;fj<=ib;fj++){if(candles[fj].h>fhi)fhi=candles[fj].h;if(candles[fj].l<flo)flo=candles[fj].l}
+      var fyT=fhi>-1e15?Y(fhi+.5):Math.min(a.y,b.y),fyB=flo<1e15?Y(flo-.5):Math.max(a.y,b.y);
+      g.strokeStyle=rgbaOf(col,.6);g.setLineDash([4,4]);g.lineWidth=1;g.strokeRect(xa2,fyT,xb2-xa2,fyB-fyT);g.setLineDash([]);
       if(ib>=ia){var agg={},j,aa,tot=0,mxv=0,pc=0,keys,bin=1;
         for(j=ia;j<=ib;j++){var f2=candles[j].vd||candles[j].fp;for(aa in f2){var bn=Math.floor(+aa/bin);agg[bn]=(agg[bn]||0)+f2[aa][0]+f2[aa][1]}}
         keys=Object.keys(agg).map(Number);keys.forEach(function(q){tot+=agg[q];if(agg[q]>mxv){mxv=agg[q];pc=q}});
         if(keys.length){var l2=pc,h2=pc,ac=agg[pc];while(ac<tot*.7&&(agg[l2-1]!==undefined||agg[h2+1]!==undefined)){var a1=agg[l2-1]||0,b1=agg[h2+1]||0;if(a1>=b1){l2--;ac+=a1}else{h2++;ac+=b1}}
           var wmax=Math.max(30,xb2-xa2),bh=Math.max(.8,ps>3?ps-1:ps);
           keys.forEach(function(q){var ww=agg[q]/mxv*wmax,inVA=q>=l2&&q<=h2;g.fillStyle=q===pc?"rgba(212,165,20,.85)":inVA?"rgba("+c.buyRGB+",.5)":"rgba("+c.buyRGB+",.24)";g.fillRect(xa2,Y(q*bin+bin-.5),ww,bh)});
+          var kmin=Math.min.apply(null,keys),kmax=Math.max.apply(null,keys),gyT=Math.min(fyT,Y(kmax*bin+bin-.5)),gyB=Math.max(fyB,Y(kmin*bin-.5));
+          g.strokeStyle=rgbaOf(col,.75);g.fillStyle=rgbaOf(col,.85);g.lineWidth=1;g.setLineDash([4,4]);g.font="10px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="bottom";
+          [50,75].forEach(function(gp){var gx=Math.round(xa2+wmax*gp/100)+.5;g.beginPath();g.moveTo(gx,gyT);g.lineTo(gx,gyB);g.stroke();g.fillText(gp+" %",gx,gyT-2)});g.setLineDash([]);
           var yc=Y(pc*bin+(bin-1)/2);g.strokeStyle="rgba(212,165,20,.8)";g.setLineDash([3,3]);g.beginPath();g.moveTo(xa2,yc);g.lineTo(xb2,yc);g.stroke();g.setLineDash([])}}}
     else if(d.type==="fib"){var LV=[0,.236,.382,.5,.618,.786,1,1.272,1.618],p1=P[0].p,p2=P[1].p,xs=Math.min(a.x,b.x),xe=d.ext?pw:Math.max(a.x,b.x);
       g.fillStyle=rgbaOf(col,.1);var ya=Y(p2+(p1-p2)*.5),yb=Y(p2+(p1-p2)*.618);g.fillRect(xs,Math.min(ya,yb),xe-xs,Math.abs(yb-ya));
@@ -2430,7 +2437,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #46</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #47</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
