@@ -189,7 +189,7 @@ header{padding:4px 10px 0}
       <div class="hrow"><span>Helligkeit</span><b id="v_bri"></b></div><input type="range" id="s_bri" min="50" max="150" step="5">
       <div class="scalebar"></div>
       <div class="hrow"><span>Farbschema</span></div><div class="hchips" id="hcs"><button class="chip" data-cs="bluered">Blau → Rot</button><button class="chip" data-cs="depth">Tiefe</button><button class="chip" data-cs="domlevels">DOM-Level</button><button class="chip" data-cs="bookmap">Design</button><button class="chip" data-cs="atas">Große Limits</button><button class="chip" data-cs="split">Bid/Ask getrennt</button></div>
-      <div class="hrow"><span>Limits zurück (Minuten)</span><b id="v_back"></b></div><input type="range" id="s_back" min="5" max="120" step="5"><div class="hrow"><span>Abstand zur Preisskala (px)</span><b id="v_rm"></b></div><input type="range" id="s_rm" min="0" max="300" step="5">
+      <div class="hrow"><span>Limits zurück (Minuten)</span><b id="v_back"></b></div><input type="range" id="s_back" min="5" max="180" step="5"><div class="hrow"><span>Abstand zur Preisskala (px)</span><b id="v_rm"></b></div><input type="range" id="s_rm" min="0" max="300" step="5">
       <div class="hrow"><span>Bubble klein (px)</span><b id="v_bmin"></b></div><input type="range" id="s_bmin" min="1" max="12" step="1">
       <div class="hrow"><span>Bubble groß (px)</span><b id="v_bmax"></b></div><input type="range" id="s_bmax" min="8" max="60" step="1">
       <div class="hrow"><span>Bubbles ab Volumen (0 = automatisch)</span><b id="v_bvol"></b></div><input type="range" id="s_bvol" min="0" max="100" step="1"><div class="hrow"><span>Bubbles Deckkraft</span><b id="v_bop"></b></div><input type="range" id="s_bop" min="20" max="100" step="5"><div class="hrow"><span>Bubble-Farben</span><span class="bcol"><label>Kauf <input type="color" id="s_bubB"></label><label>Verkauf <input type="color" id="s_bubS"></label><button class="chip" id="c_bubD">Design</button></span></div>
@@ -352,7 +352,7 @@ header{padding:4px 10px 0}
   fitPwa();addEventListener("resize",fitPwa);addEventListener("orientationchange",function(){setTimeout(fitPwa,350)})})();
 (function(){
 "use strict";
-var LST=0,HC={k:""},MAXC=5,NS=720,TICK=.25,TV=5,FEE=2.5,P0=85809,DEC=2,CUR=" $",VM=1,MKT=null;
+var LST=0,HC={k:""},MAXC=5,NS=14400,TICK=.25,TV=5,FEE=2.5,P0=85809,DEC=2,CUR=" $",VM=1,MKT=null;
 /* (09.12.2026, Chris) eigene schlichte Linien-Symbole statt Emojis – 24er Raster, Strich 1,7, Farbe = Textfarbe */
 var UIP={bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
@@ -674,7 +674,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #60");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #61");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -856,8 +856,37 @@ function mirrorLive(){var a=rAcct(),r=RITH.rootOf(TMK()),st=RITH.state(),p=RITH.
   orders=RITH.workingOrders(st.orders,a).filter(function(o){return RITH.rootOf(o.contract)===r}).map(function(o){var side=o.side==="buy"?"B":"S",ex=o.exit||(sg&&(side==="B"?1:-1)===-sg?(o.type==="Stop"?"SL":"TP"):"");
     return{id:"r"+o.id,rid:o.id,k:ex==="SL"?"stop":ex==="TP"?"tgt":o.type==="Stop"?"stp":"lmt",side:side,qty:o.qty,p:Math.round(o.price/TICK),br:!!ex}});
   LIVEPNL=st.balances[a]||null}
+/* ---------- Heatmap-Speicher (09.12.2026, Chris: „da, wo die Heatmap gelaufen ist, soll das gespeichert werden“) ----------
+   Rithmic liefert keine Orderbuch-Historie. Darum speichert das Handy selbst: alle 10 s die neuen Proben (Limits, Best Bid/Ask) und Trades
+   in IndexedDB (je Markt), 24 h lang. Beim Verbinden oder Marktwechsel wird geladen, was ins Zeitfenster „Limits zurück“ passt; Lücken bleiben leer. */
+var EMPTYL=new Float32Array(0),HP={db:null,mk:null,last:0,flushAt:0};
+function hpDB(){if(!HP.db)HP.db=new Promise(function(res,rej){try{var r=indexedDB.open("vtm-heat",1);r.onupgradeneeded=function(){var os=r.result.createObjectStore("c",{autoIncrement:true});os.createIndex("k",["mk","ms1"]);os.createIndex("ms1","ms1")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return HP.db}
+function hpFlush(){HP.flushAt=Date.now();if(!LIVEM||samples.length<2||!HP.mk)return;var n=samples.length,f0=samples[0].t,i,end=n-1;/* die laufende Probe bleibt drin, ihre Trades wachsen noch */
+  for(i=end-1;i>=0&&samples[i].ms>HP.last;i--);var st=i+1;if(st>=end)return;var ss=[],tr=[],t0=samples[st].t,t1=samples[end-1].t;
+  for(i=st;i<end;i++){var q=samples[i];if(!q.g)ss.push({ms:q.ms,b:q.bid,a:q.ask,bs:q.bs,as:q.as,l:q.liq})}
+  for(i=trades.length-1;i>=0&&trades[i].t>=t0;i--);for(i++;i<trades.length&&trades[i].t<=t1;i++){var x=trades[i],sm=samples[x.t-f0];if(sm)tr.push({ms:sm.ms,p:x.p,sz:x.sz,s:x.s})}
+  HP.last=samples[end-1].ms;if(!ss.length)return;var rec={mk:HP.mk,ms0:ss[0].ms,ms1:ss[ss.length-1].ms,s:ss,tr:tr};
+  hpDB().then(function(d){d.transaction("c","readwrite").objectStore("c").add(rec)}).catch(function(){})}
+function hpClean(){hpDB().then(function(d){var os=d.transaction("c","readwrite").objectStore("c"),rq=os.index("ms1").openCursor(IDBKeyRange.upperBound(Date.now()-864e5));rq.onsuccess=function(){var c=rq.result;if(c){c.delete();c.continue()}}}).catch(function(){})}
+function hpLoad(mk){var now=Date.now(),from=now-NS*250;
+  hpDB().then(function(d){return new Promise(function(res){var out=[],rq=d.transaction("c").objectStore("c").index("k").openCursor(IDBKeyRange.bound([mk,from],[mk,Infinity]));rq.onsuccess=function(){var c=rq.result;if(!c){res(out);return}out.push(c.value);c.continue()};rq.onerror=function(){res(out)}})}).then(function(chs){
+    if(SIMK!==mk||!LIVEM||!chs.length)return;chs.sort(function(a,b){return a.ms0-b.ms0});
+    var refT=samples.length?samples[0].t:t,refMs=samples.length?samples[0].ms:now,lastT=samples.length?samples[samples.length-1].t:t,minT=lastT-NS+1,arr=[],ltr=[],pv=null;
+    function tOf(ms){return refT-Math.round((refMs-ms)/250)}
+    chs.forEach(function(c){c.s.forEach(function(q){if(q.ms>=refMs)return;var tl=tOf(q.ms);if(tl<minT||(pv&&tl<=pv.t))return;
+      if(pv)for(var ft=Math.max(pv.t+1,minT);ft<tl;ft++)arr.push({t:ft,ms:pv.ms+(ft-pv.t)*250,bid:pv.bid,ask:pv.ask,bs:0,as:0,liq:EMPTYL,g:1});
+      pv={t:tl,ms:q.ms,bid:q.b,ask:q.a,bs:q.bs,as:q.as,liq:q.l};arr.push(pv)});
+      c.tr.forEach(function(x){if(x.ms>=refMs)return;var tl=tOf(x.ms);if(tl>=minT)ltr.push({t:tl,p:x.p,sz:x.sz,s:x.s})})});
+    if(!arr.length)return;var endT=samples.length?refT-1:t;
+    for(var ft=pv.t+1;ft<=endT;ft++)if(ft>=minT)arr.push({t:ft,ms:pv.ms+(ft-pv.t)*250,bid:pv.bid,ask:pv.ask,bs:0,as:0,liq:EMPTYL,g:1});
+    if(!samples.length&&pv.t>t)return;
+    samples=arr.concat(samples);while(samples.length>NS)samples.shift();
+    ltr.sort(function(a,b){return a.t-b.t});trades=ltr.concat(trades);
+    var real=0;arr.forEach(function(q){if(!q.g)real++});toast("Heatmap: "+Math.max(1,Math.round(real/240))+" min aus dem Speicher geladen");draw()}).catch(function(){})}
+setTimeout(hpClean,8000);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")try{hpFlush()}catch(e){}});
 function liveTick(){var q=liveQ(SIMK),on=!!q;
-  if(on!==LIVEM){LIVEM=on;samples.length=0;trades.length=0;TRK.t=-1;walls=[];orders=[];Pz.qty=0;Pz.avg=0;realized=0;fees=0;LIVEPNL=null;ui.armed=null}
+  if(on!==LIVEM){if(LIVEM)hpFlush();HP.mk=null;LIVEM=on;samples.length=0;trades.length=0;TRK.t=-1;walls=[];orders=[];Pz.qty=0;Pz.avg=0;realized=0;fees=0;LIVEPNL=null;ui.armed=null}
   CHS.forEach(function(ch){if(!!liveQ(ch.mkt)!==!!ch.live){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
   if(!LIVEM)return false;
   t++;bid=Math.round((q.bid||q.last)/TICK);ask=Math.round((q.ask||q.last)/TICK);if(ask<=bid)ask=bid+1;bidSz=q.bs||0;askSz=q.as||0;
@@ -865,7 +894,10 @@ function liveTick(){var q=liveQ(SIMK),on=!!q;
   /* (09.12.2026, Chris) Orderflow-Heatmap mit allen Limits aus dem Rithmic-Orderbuch (± 80 Ticks), nicht nur bestes Bid/Ask */
   if(bk&&!bk.inSet&&(bk.b.size||bk.a.size)){var mid0=Math.round(q.last/TICK)||bid;bk.b.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)});bk.a.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)})}
   else{if(bidSz)L.push(bid,bidSz*5);if(askSz)L.push(ask,askSz*5)}s.liq=Float32Array.from(L);
+  /* (09.12.2026) Pause (gesperrt, Hintergrund): die verpasste Zeit als leere Spalten einfügen, damit die Zeitachse stimmt */
+  var lp=samples[samples.length-1];if(lp&&lp.ms&&s.ms-lp.ms>1000){var miss=Math.min(NS,Math.round((s.ms-lp.ms)/250)-1);if(miss>0){if(miss>=NS)samples.length=0;else for(var fi=1;fi<=miss;fi++)samples.push({t:lp.t+fi,ms:lp.ms+fi*250,bid:lp.bid,ask:lp.ask,bs:0,as:0,liq:EMPTYL,g:1});t=lp.t+miss+1;s.t=t}}
   samples.push(s);LST=performance.now();while(samples.length>NS)samples.shift();
+  if(HP.mk!==SIMK){HP.mk=SIMK;HP.last=s.ms-1;hpLoad(SIMK)}else if(s.ms-HP.flushAt>10000)hpFlush();
   mirrorLive();return true}
 /* jeder echte Trade von Rithmic: Kerze fortschreiben (neue Kerze nach Börsenzeit), Footprint, Orderflow */
 /* (09.12.2026, Chris) Footprint-Verlauf wie die Station: die einzelnen Trades des laufenden Tages (ab 0:00 Wien) bis zum ersten
@@ -1311,7 +1343,7 @@ function initCharts(){
   fixPanes();
   if(!S.activePane)S.activePane=0;
   if(S.pgs&&S.pgs.length){PAGES=S.pgs;PGI=Math.min(S.pg||0,PAGES.length-1);pgApply(PAGES[PGI])}else{PAGES=[pgSnap()];PGI=0}}
-function resetHeat(){V1.end=null;V1.nv=NS;V1.auto=true}
+function resetHeat(){V1.end=null;V1.nv=Math.min(NS,1440);V1.auto=true}
 function clk(ms,sec){var d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+(sec?":"+String(d.getSeconds()).padStart(2,"0"):"")}
 var NICE=[1,2,4,5,10,20,25,40,50,100,200,250,400,500,1000,2000,5000,10000,20000,50000];
 function niceStep(minTicks){for(var i=0;i<NICE.length;i++)if(NICE[i]>=minTicks)return NICE[i];return NICE[NICE.length-1]}
@@ -1806,7 +1838,7 @@ function drawHeat(){
   if(heat.bbo){
     var line=function(key,col){
       /* (09.12.2026, Chris) Best Bid/Ask als Treppe: waagrecht, bis sich der Preis ändert, dann senkrecht – nie schräg */
-      g.beginPath();var first2=true,py2=0;for(var q=i0;q<=i1;q++){var sq=samples[q],xx=xc(sq.t),y2=yc(sq[key]);if(first2){g.moveTo(xx,y2);first2=false}else{if(y2!==py2)g.lineTo(xx,py2);g.lineTo(xx,y2)}py2=y2}g.lineJoin="miter";
+      g.beginPath();var first2=true,py2=0;for(var q=i0;q<=i1;q++){var sq=samples[q];if(sq.g){first2=true;continue}var xx=xc(sq.t),y2=yc(sq[key]);if(first2){g.moveTo(xx,y2);first2=false}else{if(y2!==py2)g.lineTo(xx,py2);g.lineTo(xx,y2)}py2=y2}g.lineJoin="miter";
       g.strokeStyle="rgba(0,0,0,.55)";g.lineWidth=4;g.stroke();g.strokeStyle=col;g.lineWidth=1.8;g.stroke()};
     line("bid",th().lnBid);line("ask",th().lnAsk);
     if(heat.bext&&i1>=samples.length-1){var xe=xc(last.t);[["bid",th().lnBid],["ask",th().lnAsk]].forEach(function(q){var yy3=yc(last[q[0]]);g.beginPath();g.moveTo(xe,yy3);g.lineTo(pw,yy3);g.strokeStyle="rgba(0,0,0,.45)";g.lineWidth=3.5;g.stroke();g.setLineDash([6,4]);g.strokeStyle=q[1];g.lineWidth=1.4;g.stroke();g.setLineDash([])})}
@@ -1851,14 +1883,15 @@ function drawHeat(){
       g.fillStyle=th().bg;g.fillRect(pw,cy0,axW,cH);g.fillStyle=lc;g.textBaseline="middle";g.fillText((lv>0?"+":"")+Math.round(lv).toLocaleString("de-DE"),pw+4,Math.max(cy0+8,Math.min(ph-8,cyv(lv))))}}
   if(ui.lines)posLines(g,V1,0,pw,yc);
   g.fillStyle=th().mu;g.font="10px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";
-  var SS=[4,12,24,48,120,240,480],stp=SS[SS.length-1];for(var u=0;u<SS.length;u++){if(SS[u]*cw>=60){stp=SS[u];break}}
-  for(var tt=Math.ceil(tMin/stp)*stp;tt<=endT;tt+=stp){var xx2=xc(tt);if(xx2<14||xx2>pw-14)continue;g.fillText(clk(heatT0-(last.t-tt)*2500,stp<24),xx2,H-8)}
+  var SS=[4,12,20,40,120,240,480,1200,2400,4800,14400],stp=SS[SS.length-1];for(var u=0;u<SS.length;u++){if(SS[u]*cw>=60){stp=SS[u];break}}
+  for(var tt=Math.ceil(tMin/stp)*stp;tt<=endT;tt+=stp){var xx2=xc(tt);if(xx2<14||xx2>pw-14)continue;g.fillText(clk(t2ms(tt),stp<240),xx2,H-8)}
   heatDraw(function(){drawDrawings(g,pw,ph,rh,cw);drawAlarms(g,pw,ph)});
   if(live){tag(g,pw+1,yp(last.ask+1)-9,axW-2,fp(last.ask)+"  "+last.as,th().sell);tag(g,pw+1,yp(last.bid)+9,axW-2,fp(last.bid)+"  "+last.bs,th().buy)}
   if(XH.cv===cv1&&XH.x<pw&&XH.y<ph){var htk=Math.floor(cy+(ph/2-XH.y)/rh),htt=Math.round(endV+.5-(pw-(heat.rm||0)-XH.x)/cw);
-    xhDraw(g,{pw:pw,ph:ph,axW:axW,y0:yp(htk+1),y1:yp(htk),x0:xc(htt)-cw/2,x1:xc(htt)+cw/2,pl:fp(htk),tl:clk(heatT0-(last.t-htt)*2500,true),ty:H-8})}
+    xhDraw(g,{pw:pw,ph:ph,axW:axW,y0:yp(htk+1),y1:yp(htk),x0:xc(htt)-cw/2,x1:xc(htt)+cw/2,pl:fp(htk),tl:clk(t2ms(htt),true),ty:H-8})}
 }
-;(function hLoop(){requestAnimationFrame(hLoop);if(page===1&&!document.hidden&&V1.end===null&&samples.length)drawHeat()})();
+;(function hLoop(){requestAnimationFrame(hLoop);if(page===1&&!document.hidden&&V1.end===null&&samples.length){var n0=performance.now();if(n0-(hLoop.at||0)<(hLoop.d||0)*2.5)return;hLoop.at=n0;drawHeat();hLoop.d=performance.now()-n0}})();
+/* (09.12.2026) weit herausgezoomt (bis 3 h Limits) dauert ein Bild länger: dann seltener neu zeichnen, damit Touch flüssig bleibt */
 var pend=false;
 function draw(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;if(page===0)drawPanes();else if(page===1){if(LIVEM)drawHeat();else noData(cv1,g1,SIMK)}})}
 /* ----- Gesten ----- */
@@ -2187,7 +2220,7 @@ $("hsBtn").onclick=function(){var o=$("hset").classList.toggle("open");this.clas
 [["s_low","low"],["s_up","up"],["s_con","con"],["s_bri","bri"],["s_rm","rm"],["s_bmin","bmin"],["s_bmax","bmax"],["s_bvol","bvol"]].forEach(function(p){$(p[0]).addEventListener("input",function(){heat[p[1]]=+this.value;if(p[1]==="bri")buildLUT();hsync();drawHeat()})});
 $("hpre").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var p=PRESETS[b.dataset.pr];heat.low=p.low;heat.up=p.up;heat.con=p.con;hsync();drawHeat()});
 [["c_bub","bubbles"],["c_book","book"],["c_bbo","bbo"],["c_bext","bext"],["c_bline","bline"],["c_bagg","bagg"],["c_cvd","cvd"]].forEach(function(p){$(p[0]).onclick=function(){heat[p[1]]=!heat[p[1]];hsync();drawHeat()}});
-$("s_back").oninput=function(){heat.back=+this.value;NS=Math.round(heat.back*24);hsync2();drawHeat();saveS()};$("s_bop").oninput=function(){heat.bop=+this.value;hsync2();drawHeat();saveS()};$("s_bubB").oninput=function(){heat.bubB=this.value;hsync2();drawHeat();saveS()};$("s_bubS").oninput=function(){heat.bubS=this.value;hsync2();drawHeat();saveS()};$("c_bubD").onclick=function(){heat.bubB="";heat.bubS="";hsync2();drawHeat();saveS()};
+$("s_back").oninput=function(){heat.back=+this.value;NS=Math.round(heat.back*240);hsync2();drawHeat();saveS()};$("s_bop").oninput=function(){heat.bop=+this.value;hsync2();drawHeat();saveS()};$("s_bubB").oninput=function(){heat.bubB=this.value;hsync2();drawHeat();saveS()};$("s_bubS").oninput=function(){heat.bubS=this.value;hsync2();drawHeat();saveS()};$("c_bubD").onclick=function(){heat.bubB="";heat.bubS="";hsync2();drawHeat();saveS()};
 $("hcs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;heat.cs=b.dataset.cs;buildLUT();CURPANES_RESET();hsync();saveS();draw()});
 hsync();
 $("cRes").onclick=function(){api0.reset()};$("jump1").onclick=function(){V1.end=null;if(!V1.auto)V1.cy=bid+.5;draw()};
@@ -2237,6 +2270,7 @@ if(window.ResizeObserver)new ResizeObserver(draw).observe($("pages"));
 
 /* ---------- Start ---------- */
 function setMarket(k,keep){
+  try{if(LIVEM)hpFlush()}catch(e){}HP.mk=null;
   var m=MK[k];SIMK=k;setMktGlobals(k);FEE=MK[TMK()].fee;
   R=mulberry(m.seed*7919+20261209);
   bid=P0;ask=P0+1;t=0;samples=[];trades=[];TRK.t=-1;walls=[];
@@ -2558,7 +2592,7 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #60</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #61</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -3122,7 +3156,7 @@ $("mkSel").addEventListener("change",function(){
   if(!LIVEM&&(Pz.qty||orders.length)){toast("Erst Position schließen und Orders löschen");this.value=MKT.n;return}/* live: Position bleibt bei Rithmic, je Markt gespiegelt */
   var ac=activeChart();if(ac)ac.mkt=this.value;setMarket(this.value);toast("Markt gewechselt: "+MKT.n+(liveQ(this.value)?" (Rithmic live)":rithLive()?" (Kurse werden geladen)":" (nicht verbunden)"));
 });
-try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}heat.bline=false;setTimeout(function(){if(S.mini)miniSetup()},1500);if(heat.cs==="theme"||!CSN.some(function(q){return q[0]===heat.cs}))heat.cs="bluered";NS=Math.round((heat.back||60)*24);buildLUT();favMig();if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
+try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}heat.bline=false;setTimeout(function(){if(S.mini)miniSetup()},1500);if(heat.cs==="theme"||!CSN.some(function(q){return q[0]===heat.cs}))heat.cs="bluered";NS=Math.round((heat.back||60)*240);buildLUT();favMig();if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
