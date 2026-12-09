@@ -991,7 +991,9 @@ function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getEleme
   else if(v.parentNode!==document.body){v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";document.body.appendChild(v)}
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 function miniMsg(t){MP.msg=t;var e=document.getElementById("miniStat");if(e)e.textContent=t}
-function miniDiag(v,why){var st=window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+function miniStandalone(){return !!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone)}
+/* 09.12.2026 geprüft: iOS erlaubt Bild-in-Bild nur im normalen Safari-Tab, nicht in der App vom Home-Bildschirm */
+function miniDiag(v,why){var st=miniStandalone();if(st){miniMsg("Bild-in-Bild geht am iPhone nur im normalen Safari-Tab. Öffne viennatrading.github.io/vt-mobile in Safari (nicht über das Symbol am Home-Bildschirm), dort funktioniert der Mini-Player.");toast("Mini-Player nur im Safari-Tab");return}
   var dm="Mini-Player startet nicht"+(why?": "+why:"")+" · Bereit "+v.readyState+" · PiP "+(document.pictureInPictureEnabled?"ja":"nein")+" · Safari-PiP "+(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")?"ja":"nein")+" · "+(st?"Home-Bildschirm":"Browser");miniMsg(dm);
   toast("Mini-Player startet nicht"+(why?": "+why:"")+" · Bereit "+v.readyState+" · PiP "+(document.pictureInPictureEnabled?"ja":"nein")+" · Safari-PiP "+(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")?"ja":"nein")+" · "+(st?"Home-Bildschirm":"Browser"))}
 function miniStart(){if(!S.mini){S.mini=true;saveS();renderSettings()}miniSetup();miniHost();var v=MP.v;if(!v)return;
@@ -2410,9 +2412,10 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:6px 0"><button class="chip" data-tg="ccreset">Farben wie im Design</button></div>';
   h+=head("Mini-Player");
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
+  if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #43</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #44</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
