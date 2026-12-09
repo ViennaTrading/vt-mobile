@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- nicht black-translucent: dann liegt der Kopf unter der Statusleiste und iOS dunkelt ihn ab (09.12.2026) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- ganzer Bildschirm; die Seite selbst scrollt nie (#app fest), sonst legt iOS 26 oben eine Unschärfe drüber (09.12.2026) -->
 <meta name="apple-mobile-web-app-title" content="VT Mobile">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -18,6 +18,8 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050507;color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+/* Handy (09.12.2026): App füllt den ganzen Bildschirm bis unter Statusleiste und Home-Balken, das Dokument scrollt nie */
+@media (max-width:519px){html,body{background:var(--bg);overflow:hidden;position:fixed;inset:0;width:100%}#app{position:fixed!important;inset:0;height:auto!important;max-width:none!important;margin:0!important}}
 button{font:inherit;color:inherit;border:0;background:var(--panel2);border-radius:8px;cursor:pointer;touch-action:manipulation}
 button:active{filter:brightness(1.25)}
 #app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;position:relative;height:100dvh;max-width:480px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)}
