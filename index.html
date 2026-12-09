@@ -1276,8 +1276,11 @@ function drawTPO(){
   /* (09.12.2026, Chris) schwaches Hoch/Tief wie die Station: gestrichelte rote Linie ab dem Ende des Tages nach rechts,
      bis ein späterer Tag darüber (Hoch) bzw. darunter (Tief) handelt – dann endet sie dort. Auch Tage links vom Bild (bis 40 zurück). */
   if(T.wk){g.strokeStyle="#e0605c";g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();
-    for(var wi=Math.max(0,i0-40);wi<=i1;wi++){var wd0=candles[wi],ws0=dayStats(wd0,wd0===cur),xs=xi(wi)+wd[wi]-(wd[wi]>20?4:1);if(xs>pw)continue;
-      [[ws0.wh[wd0.h],wd0.h,1],[ws0.wl[wd0.l],wd0.l,-1]].forEach(function(L){if(!L[0])return;var P=L[1],xe=pw;
+    for(var wi=Math.max(0,i0-40);wi<=i1;wi++){var wd0=candles[wi],ws0=dayStats(wd0,wd0===cur),dw0=wd[wi],gp0=dw0>20?4:1,wV0=T.vp?(dw0>=60?dw0*.28:(dw0>=24?dw0-gp0-(dw0-gp0)*.72-1:0)):0,wT0=dw0-gp0-(wV0?wV0+1:0);
+      if(wV0&&wV0<3)wV0=0;if(!wV0)wT0=dw0-gp0;var lt0=ps>=8.5&&wT0>=ws0.maxLen*6.6,lw0=lt0?Math.min(wT0/ws0.maxLen,12):0,x00=xi(wi);if(x00>pw)continue;
+      /* Start direkt am Ende der TPOs in dieser Zeile (09.12.2026, Chris) */
+      var rowEnd=function(P){var A=wd0.tpo[P]||[];if(V0.sp[wi]){var mj=0;A.forEach(function(j){if(j>mj)mj=j});return x00+(mj+1)*wT0/48}return lt0?x00+A.length*lw0:x00+A.length/ws0.maxLen*wT0};
+      [[ws0.wh[wd0.h],wd0.h,1],[ws0.wl[wd0.l],wd0.l,-1]].forEach(function(L){if(!L[0])return;var P=L[1],xe=pw,xs=rowEnd(P);
         for(var wj=wi+1;wj<n;wj++){var cj=candles[wj];if(L[2]>0?cj.h>P:cj.l<P){xe=xi(wj);break}}
         if(xe<=Math.max(0,xs))return;var yw=yt(P+.5)+rowH/2;if(yw<0||yw>ph)return;g.moveTo(Math.max(0,xs),yw);g.lineTo(xe,yw)})}
     g.stroke();g.setLineDash([])}
@@ -2072,7 +2075,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #19</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #20</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
