@@ -722,7 +722,20 @@ function liveTick(){var q=liveQ(SIMK),on=!!q;
   samples.push(s);LST=performance.now();if(samples.length>NS)samples.shift();
   mirrorLive();return true}
 /* jeder echte Trade von Rithmic: Kerze fortschreiben (neue Kerze nach Börsenzeit), Footprint, Orderflow */
-function rithTrade(root,m){var px0=+m.trade_price,sz=Number(m.trade_size)||1,side=m.aggressor===1?"B":m.aggressor===2?"S":null,ms=m.ssboe?m.ssboe*1000+Math.floor((Number(m.usecs)||0)/1000):Date.now();
+/* (09.12.2026, Chris) Footprint-Verlauf wie die Station: die einzelnen Trades des laufenden Tages (ab 0:00 Wien) bis zum ersten
+   Live-Trade dieser Verbindung von Rithmic holen; danach baut rithTrade weiter. Ältere Tage bleiben ohne Footprint. */
+var RT0={},TRP={};
+function trLoad(root){var st=RITH.state();if(!st||st.state!=="connected")return Promise.reject(new Error("nicht verbunden"));var key=root+"|"+(st.info&&st.info.since||"");RT0[root]=RT0[root]&&RT0[root].k===key?RT0[root]:null;
+  if(TRP[root]&&TRP[root].key===key)return TRP[root].p;var nd=new Date(),from=Math.floor(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime()/1000),to=Math.floor((RT0[root]&&RT0[root].t||Date.now())/1000);
+  var T={key:key,from:from*1000,to:to*1000,ms:new Float64Array(65536),px:new Float64Array(65536),ask:new Float32Array(65536),bid:new Float32Array(65536),n:0};TRP[root]=T;toast("Footprint: lade die Trades von heute ("+root+") …");
+  T.p=RITH.tradesReplay(root,from,to,function(a){var need=T.n+a.length/4;if(need>T.ms.length){var cap=T.ms.length;while(cap<need)cap*=2;["ms","px","ask","bid"].forEach(function(k){var o=T[k],nw=new o.constructor(cap);nw.set(o.subarray(0,T.n));T[k]=nw})}
+    for(var i=0;i<a.length;i+=4){T.ms[T.n]=a[i];T.px[T.n]=a[i+1];T.ask[T.n]=a[i+2];T.bid[T.n]=a[i+3];T.n++}}).then(function(n){T.done=true;toast("Footprint: "+Math.round(n).toLocaleString("de-AT")+" Trades von heute ("+root+")");return T},function(e){delete TRP[root];throw e});
+  return T.p}
+function trApply(ch){if(!ch.live||ch.type==="tpo")return;var root=liveBase(ch.mkt);if(!root)return;
+  trLoad(root).then(function(T){if(!ch.live||liveBase(ch.mkt)!==root)return;var tk=MK[ch.mkt].tick,ts=tfOf(ch)*1000,idx={};ch.candles.forEach(function(c,i){idx[c.t]=c});
+    var add={};for(var i=0;i<T.n;i++){var t0=Math.floor(T.ms[i]/ts)*ts,c=idx[t0];if(!c||c.rp)continue;var k=Math.round(T.px[i]/tk),f=c.fp[k]||(c.fp[k]=[0,0]);f[0]+=T.bid[i];f[1]+=T.ask[i];add[t0]=c}
+    Object.keys(add).forEach(function(t){var c=add[t];c.rp=true;delete c.vd});PANES.forEach(function(pn){pn.hc=null});draw()}).catch(function(e){toast("Footprint-Verlauf: "+e.message)})}
+function rithTrade(root,m){var _st=RITH.state(),_k=root+"|"+(_st&&_st.info&&_st.info.since||"");if(!RT0[root]||RT0[root].k!==_k)RT0[root]={k:_k,t:Date.now()-1000};var px0=+m.trade_price,sz=Number(m.trade_size)||1,side=m.aggressor===1?"B":m.aggressor===2?"S":null,ms=m.ssboe?m.ssboe*1000+Math.floor((Number(m.usecs)||0)/1000):Date.now();
   CHS.forEach(function(ch){if(!ch.live||ch.loading&&!ch.cur||liveBase(ch.mkt)!==root)return;var mk=MK[ch.mkt],px=Math.round(px0/mk.tick),c=ch.cur;
     if(ch.type==="tpo"){var dt=new Date(ms),mid=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime();if(!c||mid>c.t){c=mkDay(mid);c.o=px;c.h=px;c.l=px;ch.candles.push(c);ch.cur=c;ch.baseT=mid}
       var j=Math.floor((dt.getHours()*60+dt.getMinutes())/30),a=c.tpo[px]||(c.tpo[px]=[]);if(a[a.length-1]!==j)a.push(j);c.vol[px]=(c.vol[px]||0)+sz;if(px>c.h)c.h=px;if(px<c.l)c.l=px;c.c=px;c.st=null;ch.px=px;return}
@@ -774,7 +787,7 @@ function hybridBars(base,from,now,per){var P=per*60,rec=Math.max(from,Math.floor
     return big.filter(function(b){return b.t+d<cut}).map(function(b){return{t:b.t+d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}).concat(m1.filter(function(b){return b.t>=cut}))})}
 function loadChartLive(ch){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(365,Math.max(1,ch.days||1));
   ch.live=true;ch.cached=null;ch.loading=true;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
-  function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()}
+  function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw();if(ch.type!=="tpo")setTimeout(function(){if(ch.gen===gen)trApply(ch)},300)}
   function bad(e){if(ch.gen!==gen)return;ch.loading=false;ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
   if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;ch.candles=[d0];ch.cur=d0;ch.baseT=mid0;
     hybridBars(base,now-days*86400-86400,now,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
@@ -1062,9 +1075,12 @@ function drawInd(g,i0,i1,n,xi,yt){
 function CURPANES_RESET(){PANES.forEach(function(p){p.hc=null})}
 /* (09.12.2026, Chris) DOM-Heatmap nur aus dem echten Rithmic-Orderbuch (Template 156), wie die Station. Alle 2 s ein Bild je Markt,
    ± 120 Ticks um den Kurs, 4 Stunden im Arbeitsspeicher. Vor dem Öffnen der App gibt es nichts (Rithmic liefert keinen L2-Verlauf). */
-var HB={},HBMS=2000,HBKEEP=4*3600*1000;
-function hbRec(){var st=RITH.state();if(!st||st.state!=="connected")return;var now=Date.now();Object.keys(st.quotes).forEach(function(r){var q=st.quotes[r],bk=q.book;if(!bk||bk.inSet||!(q.last>0))return;
-  var tick=r==='CL'?.01:.25,mid=Math.round(q.last/tick),L=[];bk.b.forEach(function(sz,pr){var k=Math.round(pr/tick);if(Math.abs(k-mid)<=120)L.push(k,sz)});bk.a.forEach(function(sz,pr){var k=Math.round(pr/tick);if(Math.abs(k-mid)<=120)L.push(k,sz)});
+var HB={},HBMS=2000,HBKEEP=2*3600*1000,HBON={};
+function hbRec(){var st=RITH.state();if(!st||st.state!=="connected"){HBON={};return}var now=Date.now(),want={};
+  PANES.slice(0,nPanes()).forEach(function(pn){var ch=pn.chart;if(ch&&ch.live&&ch.type!=="tpo"&&((ch.ind||S.ind||{}).dom)){var b=liveBase(ch.mkt);if(b)want[b]=1}});
+  Object.keys(st.quotes).forEach(function(r){if(want[r]&&!HBON[r]){HBON[r]=1;RITH.book(r,true)}else if(!want[r]&&HBON[r]){delete HBON[r];RITH.book(r,false);delete HB[r]}});
+  Object.keys(want).forEach(function(r){var q=st.quotes[r],bk=q&&q.book;if(!bk||bk.inSet||!(q.last>0))return;
+  var tick=r==='CL'?.01:.25,mid=Math.round(q.last/tick),L=[];bk.b.forEach(function(sz,pr){var k=Math.round(pr/tick);if(Math.abs(k-mid)<=80)L.push(k,sz)});bk.a.forEach(function(sz,pr){var k=Math.round(pr/tick);if(Math.abs(k-mid)<=80)L.push(k,sz)});
   if(!L.length)return;var A=HB[r]||(HB[r]=[]);A.push({t:now,L:Float32Array.from(L)});while(A.length&&now-A[0].t>HBKEEP)A.shift()})}
 function hbAt(r,t0,t1){var A=HB[r];if(!A||!A.length)return null;var a=0,b=A.length;while(a<b){var m=(a+b)>>1;if(A[m].t<t1)a=m+1;else b=m}var i=a-1;if(i<0)return null;var s=A[i];return s.t>=t0-60000?s:null}
 function drawDOM(g,pw,ph,xi,i0,i1,yt,ps,tkBot,tkTop,bw){
@@ -1257,6 +1273,14 @@ function drawTPO(){
   for(var p=Math.ceil(tkBot/step)*step;p<=tkTop;p+=step){var yy=yt(p);g.beginPath();g.moveTo(0,yy);g.lineTo(pw,yy);g.stroke()}
   var rowH=Math.max(1,ps>3?ps-1:ps),tk,k;
   g.save();g.beginPath();g.rect(0,0,pw,ph);g.clip();
+  /* (09.12.2026, Chris) schwaches Hoch/Tief wie die Station: gestrichelte rote Linie ab dem Ende des Tages nach rechts,
+     bis ein späterer Tag darüber (Hoch) bzw. darunter (Tief) handelt – dann endet sie dort. Auch Tage links vom Bild (bis 40 zurück). */
+  if(T.wk){g.strokeStyle="#e0605c";g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();
+    for(var wi=Math.max(0,i0-40);wi<=i1;wi++){var wd0=candles[wi],ws0=dayStats(wd0,wd0===cur),xs=xi(wi)+wd[wi]-(wd[wi]>20?4:1);if(xs>pw)continue;
+      [[ws0.wh[wd0.h],wd0.h,1],[ws0.wl[wd0.l],wd0.l,-1]].forEach(function(L){if(!L[0])return;var P=L[1],xe=pw;
+        for(var wj=wi+1;wj<n;wj++){var cj=candles[wj];if(L[2]>0?cj.h>P:cj.l<P){xe=xi(wj);break}}
+        if(xe<=Math.max(0,xs))return;var yw=yt(P+.5)+rowH/2;if(yw<0||yw>ph)return;g.moveTo(Math.max(0,xs),yw);g.lineTo(xe,yw)})}
+    g.stroke();g.setLineDash([])}
   for(i=i0;i<=i1;i++){
     var dy=candles[i],dw=wd[i],x=xi(i);if(x+dw<0||x>pw)continue;
     var st=dayStats(dy,dy===cur),gap=dw>20?4:1,wV=T.vp?(dw>=60?dw*.28:(dw>=24?dw-gap-(dw-gap)*.72-1:0)):0,wT=dw-gap-(wV?wV+1:0);
@@ -1289,8 +1313,6 @@ function drawTPO(){
     g.font="9px -apple-system,sans-serif";g.textBaseline="bottom";g.textAlign="right";
     if(T.tVAH){var yh=yt(st.vah+.5);g.strokeStyle="rgba(150,170,205,.75)";g.setLineDash([4,3]);g.lineWidth=1;g.beginPath();g.moveTo(x,yh);g.lineTo(x+wT,yh);g.stroke();g.setLineDash([]);if(dw>=70){g.fillStyle="rgba(170,190,225,.9)";g.fillText("VAH",x+wT-2,yh-1)}}
     if(T.tVAL){var yl=yt(st.val-.5);g.strokeStyle="rgba(150,170,205,.75)";g.setLineDash([4,3]);g.lineWidth=1;g.beginPath();g.moveTo(x,yl);g.lineTo(x+wT,yl);g.stroke();g.setLineDash([]);if(dw>=70){g.textBaseline="top";g.fillStyle="rgba(170,190,225,.9)";g.fillText("VAL",x+wT-2,yl+1)}}
-    if(T.wk&&dw>=70){g.textAlign="left";g.fillStyle="#e0605c";var hasH=false,hasL=false;for(var t1 in st.wh)hasH=true;for(var t2 in st.wl)hasL=true;
-      if(hasH){g.textBaseline="bottom";g.fillText("schwaches Hoch",x+2,yt(dy.h+.5)-1)}if(hasL){g.textBaseline="top";g.fillText("schwaches Tief",x+2,yt(dy.l-.5)+1)}}
     // Volumenprofil
     if(wV){var vx=x+wT+1,hh2=rowH;
       for(tk in dy.vol){var vv=dy.vol[tk],y2=yt(+tk+.5);if(y2>ph||y2+hh2<0)continue;g.fillStyle=(T.vPOC&&+tk===st.vpoc)?"rgba(212,165,20,.85)":"rgba(170,178,196,.5)";g.fillRect(vx,y2,vv/st.maxV*wV,hh2)}
@@ -2050,7 +2072,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #18</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #19</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2066,7 +2088,7 @@ $("settings").addEventListener("change",function(e){if(e.target.dataset&&e.targe
    Portiert aus der TradeStation (rithmic/protocol.js). Gesendet werden NUR Lese-Templates.
    Kein Order-Template (312/314/316/330) ist hier erlaubt: Orders sind auf dem Handy erst ein Probelauf. */
 var RITH=(function(){
-var F={template_id:154467,template_version:153634,user_msg:132760,rq_handler_rp_code:132764,rp_code:132766,user:131003,password:130004,app_name:130002,app_version:131803,system_name:153628,infra_type:153621,has_aggregated_quotes:153649,gateway_name:153640,gateway_uri:153641,fcm_id:154013,ib_id:154014,country_code:154712,unique_user_id:153428,heartbeat_interval:153633,user_type:154036,first_name:154216,last_name:154217,tp_max_session_count:140000,op_max_session_count:140012,account_id:154008,account_name:154002,account_currency:154383,loss_limit:154019,account_auto_liquidate:131035,auto_liq_threshold_current_value:131040,ssboe:150100,usecs:150101,request:100000,is_snapshot:110121,symbol:110100,exchange:110101,product_code:100749,net_quantity:156967,avg_open_fill_price:154434,day_pnl:157956,account_balance:156970,day_open_pnl:157954,day_closed_pnl:157955,update_bits:154211,update_type:157608,book_bid_price:154282,book_bid_size:154283,book_ask_price:154284,book_ask_size:154285,need_updates:154352,is_front_month_symbol:149166,symbol_name:100003,trading_symbol:157095,trading_exchange:157096,presence_bits:149138,trade_price:100006,trade_size:100178,aggressor:112003,source_ssboe:150400,source_usecs:150401,bid_price:100022,bid_size:100030,ask_price:100025,ask_size:100031,subscribe_for_updates:154352,route_status:131407,is_default:154689,trade_route:112016,user_tag:154119,window_name:154629,quantity:112004,price:110306,trigger_price:149247,transaction_type:112003,duration:112005,price_type:112008,manual_or_auto:154710,basket_id:110300,bracket_type:157087,target_quantity:154457,target_ticks:154456,stop_quantity:154459,stop_ticks:154458};
+var F={template_id:154467,template_version:153634,user_msg:132760,rq_handler_rp_code:132764,rp_code:132766,user:131003,password:130004,app_name:130002,app_version:131803,system_name:153628,infra_type:153621,has_aggregated_quotes:153649,gateway_name:153640,gateway_uri:153641,fcm_id:154013,ib_id:154014,country_code:154712,unique_user_id:153428,heartbeat_interval:153633,user_type:154036,first_name:154216,last_name:154217,tp_max_session_count:140000,op_max_session_count:140012,account_id:154008,account_name:154002,account_currency:154383,loss_limit:154019,account_auto_liquidate:131035,auto_liq_threshold_current_value:131040,ssboe:150100,usecs:150101,request:100000,is_snapshot:110121,symbol:110100,exchange:110101,product_code:100749,net_quantity:156967,avg_open_fill_price:154434,day_pnl:157956,account_balance:156970,day_open_pnl:157954,day_closed_pnl:157955,update_bits:154211,bar_sub_type:119208,bar_type_specifier:148162,data_bar_ssboe:119202,data_bar_usecs:119203,num_trades:119204,volume:119205,bid_volume:119213,ask_volume:119214,update_type:157608,book_bid_price:154282,book_bid_size:154283,book_ask_price:154284,book_ask_size:154285,need_updates:154352,is_front_month_symbol:149166,symbol_name:100003,trading_symbol:157095,trading_exchange:157096,presence_bits:149138,trade_price:100006,trade_size:100178,aggressor:112003,source_ssboe:150400,source_usecs:150401,bid_price:100022,bid_size:100030,ask_price:100025,ask_size:100031,subscribe_for_updates:154352,route_status:131407,is_default:154689,trade_route:112016,user_tag:154119,window_name:154629,quantity:112004,price:110306,trigger_price:149247,transaction_type:112003,duration:112005,price_type:112008,manual_or_auto:154710,basket_id:110300,bracket_type:157087,target_quantity:154457,target_ticks:154456,stop_quantity:154459,stop_ticks:154458};
 /* Kursverlauf (09.12.2026): Zeitkerzen 202/203 wie rithmic/history.js der Station */
 Object.assign(F,{bar_type:119200,bar_type_period:119112,start_index:153002,finish_index:153003,user_max_count:154020,direction:149253,time_order:149307,marker:119100,tb_volume:119110,open_price:100019,close_price:100021,high_price:100012,low_price:100013});
 var T={int:"int",str:"str",bool:"bool",dbl:"dbl"};
@@ -2093,9 +2115,11 @@ var SCHEMA={
 314:{window_name:[T.str],fcm_id:[T.str],ib_id:[T.str],account_id:[T.str],basket_id:[T.str],symbol:[T.str],exchange:[T.str],quantity:[T.int],price:[T.dbl],trigger_price:[T.dbl],price_type:[T.int],manual_or_auto:[T.int]},
 316:{window_name:[T.str],fcm_id:[T.str],ib_id:[T.str],account_id:[T.str],basket_id:[T.str],manual_or_auto:[T.int]},
 313:{user_tag:[T.str],basket_id:[T.str],ssboe:[T.int],usecs:[T.int]},331:{user_tag:[T.str],basket_id:[T.str],ssboe:[T.int],usecs:[T.int]},315:{basket_id:[T.str],ssboe:[T.int],usecs:[T.int]},317:{basket_id:[T.str],ssboe:[T.int],usecs:[T.int]},
-310:{subscribe_for_updates:[T.bool]},202:{symbol:[T.str],exchange:[T.str],bar_type:[T.int],bar_type_period:[T.int],start_index:[T.int],finish_index:[T.int],user_max_count:[T.int],direction:[T.int],time_order:[T.int]},203:{symbol:[T.str],exchange:[T.str],bar_type:[T.int],marker:[T.int],tb_volume:[T.int],open_price:[T.dbl],close_price:[T.dbl],high_price:[T.dbl],low_price:[T.dbl]},311:{fcm_id:[T.str],ib_id:[T.str],exchange:[T.str],trade_route:[T.str],route_status:[T.str],is_default:[T.bool]}};
+310:{subscribe_for_updates:[T.bool]},206:{symbol:[T.str],exchange:[T.str],bar_type:[T.int],bar_sub_type:[T.int],bar_type_specifier:[T.str],start_index:[T.int],finish_index:[T.int],user_max_count:[T.int],direction:[T.int],time_order:[T.int]},
+207:{symbol:[T.str],exchange:[T.str],num_trades:[T.int],volume:[T.int],bid_volume:[T.int],ask_volume:[T.int],open_price:[T.dbl],close_price:[T.dbl],data_bar_ssboe:[T.int,1],data_bar_usecs:[T.int,1]},
+202:{symbol:[T.str],exchange:[T.str],bar_type:[T.int],bar_type_period:[T.int],start_index:[T.int],finish_index:[T.int],user_max_count:[T.int],direction:[T.int],time_order:[T.int]},203:{symbol:[T.str],exchange:[T.str],bar_type:[T.int],marker:[T.int],tb_volume:[T.int],open_price:[T.dbl],close_price:[T.dbl],high_price:[T.dbl],low_price:[T.dbl]},311:{fcm_id:[T.str],ib_id:[T.str],exchange:[T.str],trade_route:[T.str],route_status:[T.str],is_default:[T.bool]}};
 /* Nur diese Templates darf das Handy senden (Lesen + Anmelden). Order-Templates fehlen absichtlich. */
-var SEND={10:1,12:1,16:1,18:1,20:1,100:1,202:1,113:1,300:1,302:1,308:1,310:1,320:1,400:1,402:1};
+var SEND={10:1,12:1,16:1,18:1,20:1,100:1,202:1,206:1,113:1,300:1,302:1,308:1,310:1,320:1,400:1,402:1};
 var TE=new TextEncoder(),TD=new TextDecoder("utf-8");
 function cat(a){var n=0,i;for(i=0;i<a.length;i++)n+=a[i].length;var o=new Uint8Array(n),p=0;for(i=0;i<a.length;i++){o.set(a[i],p);p+=a[i].length}return o}
 function varint(n){var v=BigInt.asUintN(64,BigInt(n)),o=[];do{var b=Number(v&0x7fn);v>>=7n;if(v)b|=0x80;o.push(b)}while(v);return new Uint8Array(o)}
@@ -2186,7 +2210,7 @@ function connect(o,hooks){
   return orderPlant.connect().then(function(){return orderPlant.login({user:o.user,password:pw,system:o.system,infra:2})}).then(function(login){
     pw=null;c.login=login;return orderPlant.request({template_id:300}).then(function(li){c.li=li;
       return orderPlant.request({template_id:302,fcm_id:login.fcm_id||li.fcm_id,ib_id:login.ib_id||li.ib_id,user_type:li.user_type==null?3:li.user_type},{multi:true}).then(function(list){
-        st.info={system:o.system,gateway:o.uri,fcm:login.fcm_id||li.fcm_id||"",ib:login.ib_id||li.ib_id||"",userType:li.user_type,maxOrder:li.op_max_session_count,maxData:li.tp_max_session_count};
+        st.info={since:Date.now(),system:o.system,gateway:o.uri,fcm:login.fcm_id||li.fcm_id||"",ib:login.ib_id||li.ib_id||"",userType:li.user_type,maxOrder:li.op_max_session_count,maxData:li.tp_max_session_count};
         st.accounts=list.filter(function(a){return a.template_id===303||a.account_id}).map(function(a){return{id:a.account_id||"",name:a.account_name||"",currency:a.account_currency||"",lossLimit:a.loss_limit||""}});
         st.state="connected";st.since=Date.now();ch();
         orderPlant.onMessage=function(m){orders(c,m)};
@@ -2215,13 +2239,32 @@ function startTicker(c,o){var st=c.st,p=new Plant(o.uri,{WS:o.WS,onClose:functio
     if(c.hooks.quote)c.hooks.quote(st)};
   return (async function(){try{await p.connect();await p.login({user:o.user,password:o._pw,system:o.system,infra:1});
     for(var k=0;k<FEED_ROOTS.length;k++){var r=FEED_ROOTS[k],ex=MARKETS[r].ex;try{var fm=await p.request({template_id:113,symbol:r,exchange:ex,need_updates:false}),code=fm.trading_symbol||fm.symbol_name||"";
-      if(!code)continue;st.quotes[r]={root:r,contract:code,exchange:fm.trading_exchange||ex};await p.request({template_id:100,symbol:code,exchange:fm.trading_exchange||ex,request:1,update_bits:3});
-        try{await p.request({template_id:100,symbol:code,exchange:fm.trading_exchange||ex,request:1,update_bits:4})}catch(e2){st.quotes[r].depthError=e2.message}}catch(e){st.tickError=r+": "+e.message}}
+      if(!code)continue;st.quotes[r]={root:r,contract:code,exchange:fm.trading_exchange||ex};await p.request({template_id:100,symbol:code,exchange:fm.trading_exchange||ex,request:1,update_bits:3});}catch(e){st.tickError=r+": "+e.message}}
   }catch(e){st.tickError=e.message}if(c.hooks.change)c.hooks.change(st)})()}
 function startHist(c,o){var p=new Plant(o.uri,{WS:o.WS,onClose:function(r){if(CONN===c){c.histOk=false;c.st.histError=r}}});c.hist=p;
   return (async function(){try{await p.connect();await p.login({user:o.user,password:o._pw,system:o.system,infra:3});c.histOk=true}catch(e){c.st.histError=e.message}})()}
 /* Kerzen eines Markts (base ES/NQ/CL) fromSec..toSec. type 1 Sekunde, 2 Minute, 3 Tag. Rithmics marker ist das ENDE der Kerze
    (von der Station gemessen: data/feedbars/meta.json shift -60 für ES, NQ, CL) – hier auf den Anfang umgerechnet. */
+/* (09.12.2026) einzelne vergangene Trades (Tick-Replay, 1 Trade je Balken) – wie die Station; onPage bekommt [ms,preis,ask,bid,…] */
+/* (09.12.2026) Orderbuch nur für Märkte, deren Heatmap gerade läuft – drei volle Orderbücher haben die App am iPhone abstürzen lassen */
+function book(root,on){var c=CONN;if(!c||!c.tick||c.st.state!=="connected")return;var q=c.st.quotes[root];if(!q||!q.contract)return;c.books=c.books||{};if(!!c.books[root]===!!on)return;c.books[root]=!!on;
+  if(!on&&q.book){q.book.b.clear();q.book.a.clear()}
+  c.tick.request({template_id:100,symbol:q.contract,exchange:q.exchange,request:on?1:2,update_bits:4}).catch(function(e){q.depthError=e.message;if(c.books)c.books[root]=false})}
+function tradesReplay(base,fromSec,toSec,onPage){var c=CONN;
+  if(!c||c.st.state!=="connected")return Promise.reject(new Error("Nicht mit Rithmic verbunden"));
+  var q=c.st.quotes[base];if(!q||!q.contract)return Promise.reject(new Error("Kein Frontmonat für "+base));
+  var wait=0;return (async function(){while(!c.histOk&&wait++<40&&!c.st.histError)await new Promise(function(r){setTimeout(r,250)});
+    if(!c.histOk||!c.hist||c.hist.closed)throw new Error("Kursverlauf von Rithmic nicht verfügbar"+(c.st.histError?": "+c.st.histError:""));
+    var start=fromSec,skip=0,total=0,PG=10000;
+    for(var g=0;g<400&&start<toSec;g++){if(CONN!==c)throw new Error("getrennt");
+      var parts=await c.hist.request({template_id:206,symbol:q.contract,exchange:q.exchange,bar_type:1,bar_sub_type:1,bar_type_specifier:"1",start_index:start,finish_index:toSec,user_max_count:PG,direction:1,time_order:1},{multi:true,timeout:120000});
+      var bs=(parts||[]).filter(function(x){return x.data_bar_ssboe&&x.data_bar_ssboe.length}),out=[];
+      bs.slice(skip).forEach(function(b){var sec=Number(b.data_bar_ssboe[0]);if(!(sec>=fromSec&&sec<=toSec))return;var pr=Number(b.close_price)||Number(b.open_price);if(!(pr>0))return;
+        out.push(sec*1000+Math.floor((Number(b.data_bar_usecs&&b.data_bar_usecs[0])||0)/1000),pr,Number(b.ask_volume)||0,Number(b.bid_volume)||0)});
+      if(out.length){onPage(out);total+=out.length/4}
+      if(bs.length<PG)break;var lastSec=Number(bs[bs.length-1].data_bar_ssboe[0]),same=0;for(var i=bs.length-1;i>=0&&Number(bs[i].data_bar_ssboe[0])===lastSec;i--)same++;
+      if(same===bs.length){start=lastSec+1;skip=0}else{start=lastSec;skip=same}}
+    return total})()}
 function bars(base,fromSec,toSec,type,period){var c=CONN;
   if(!c||c.st.state!=="connected")return Promise.reject(new Error("Nicht mit Rithmic verbunden"));
   var q=c.st.quotes[base];if(!q||!q.contract)return Promise.reject(new Error("Kein Frontmonat für "+base));
@@ -2432,7 +2475,7 @@ function handCp(c){try{if(!c||typeof c!=="object"||typeof c.m!=="string"||!Array
 function parseCode(t){try{t=String(t||"").trim();var m=/rith=([^&\s]+)/.exec(t);if(m)t=m[1];var j=JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));var o={};["system","gateway","user","account","market"].forEach(function(k){if(typeof j[k]==="string")o[k]=j[k].slice(0,80)});o.cp=handCp(j.cp);return o}catch(e){return null}}
 function gatewayByName(n){for(var i=0;i<GATEWAYS.length;i++)if(GATEWAYS[i].name===n||GATEWAYS[i].uri===n)return GATEWAYS[i];return null}
 
-return{encode:encode,decode:decode,rawFields:rawFields,Plant:Plant,GATEWAYS:GATEWAYS,SYSTEMS:SYSTEMS,MARKETS:MARKETS,listSystems:listSystems,connect:connect,disconnect:disconnect,state:function(){return CONN&&CONN.st},bars:bars,workingOrders:workingOrders,ORD:ORD,checkLimit:checkLimit,rootOf:rootOf,copy:{arm:cpArm,stop:cpStop,tick:cpTick,state:function(){return CP}},
+return{encode:encode,decode:decode,rawFields:rawFields,Plant:Plant,GATEWAYS:GATEWAYS,SYSTEMS:SYSTEMS,MARKETS:MARKETS,listSystems:listSystems,connect:connect,disconnect:disconnect,state:function(){return CONN&&CONN.st},bars:bars,tradesReplay:tradesReplay,book:book,workingOrders:workingOrders,ORD:ORD,checkLimit:checkLimit,rootOf:rootOf,copy:{arm:cpArm,stop:cpStop,tick:cpTick,state:function(){return CP}},
   lock:{left:lockLeft,open:function(){LK.until=Date.now()+LOCKMS},close:function(){LK.until=0}},
   posOf:function(account,root){var c=CONN;if(!c||c.st.state!=="connected")return null;var ps=c.st.positions[account]||{},q=0,avg=null,sym=null,pnl=null;Object.keys(ps).forEach(function(k){var p=ps[k];if(rootOf(p.symbol)===root){q+=Number(p.qty)||0;avg=p.avg;sym=p.symbol;pnl=p.dayPnl}});return{qty:q,avg:avg,symbol:sym,pnl:pnl}},readHandover:readHandover,parseCode:parseCode,gatewayByName:gatewayByName,isOk:isOk}
 })();
