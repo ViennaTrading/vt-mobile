@@ -190,7 +190,7 @@ header{padding:4px 10px 0}
       <div class="hrow"><span>Bubble klein (px)</span><b id="v_bmin"></b></div><input type="range" id="s_bmin" min="1" max="12" step="1">
       <div class="hrow"><span>Bubble groß (px)</span><b id="v_bmax"></b></div><input type="range" id="s_bmax" min="8" max="60" step="1">
       <div class="hrow"><span>Bubbles ab Volumen (0 = automatisch)</span><b id="v_bvol"></b></div><input type="range" id="s_bvol" min="0" max="100" step="1"><div class="hrow"><span>Bubbles Deckkraft</span><b id="v_bop"></b></div><input type="range" id="s_bop" min="20" max="100" step="5"><div class="hrow"><span>Bubble-Farben</span><span class="bcol"><label>Kauf <input type="color" id="s_bubB"></label><label>Verkauf <input type="color" id="s_bubS"></label><button class="chip" id="c_bubD">Design</button></span></div>
-      <div class="hchips"><button class="chip" id="c_bub">Bubbles</button><button class="chip" id="c_book">Orderbuch</button><button class="chip" id="c_bbo">Best Bid/Ask</button><button class="chip" id="c_bline">Orderbuch-Linien</button><button class="chip" id="c_bext">Bid/Ask verlängern</button><button class="chip" id="c_bagg">Beim Auszoomen zusammenfassen</button></div>
+      <div class="hchips"><button class="chip" id="c_bub">Bubbles</button><button class="chip" id="c_book">Orderbuch</button><button class="chip" id="c_bbo">Best Bid/Ask</button><button class="chip" id="c_bline">Orderbuch-Linien</button><button class="chip" id="c_bext">Bid/Ask verlängern</button><button class="chip" id="c_bagg">Beim Auszoomen zusammenfassen</button><button class="chip" id="c_cvd">CVD</button></div>
     </div>
   </section>
   <section class="page scroll" id="p2"><div id="ord"></div></section>
@@ -937,6 +937,29 @@ function cpLive(){if(!rithLive()||!rAccts().length)return;var C=cpData(),G=cpG()
   if(st.on&&rAcct()!==st.master){S.rAcct=st.master}}
 function cpBig(m){CPW.err=m;toast(m);try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
 /* Bildschirm wach halten, solange der Copy-Trader läuft (iOS hält Web-Apps im Hintergrund an) */
+/* Mini-Player (09.12.2026, Chris): beim Minimieren als Bild-in-Bild weiter – ein kleines Bild (Chart, Kurs, Position, P&L) über canvas.captureStream in ein
+   stummes Video, das iOS/Android als Bild-in-Bild zeigen. Auto beim Wegwischen über autopictureinpicture, sonst per Knopf. */
+var MP={v:null,cv:null,g:null,iv:null,on:false};
+function miniDraw(){var c=MP.cv,g=MP.g;if(!c)return;var W=c.width,H=c.height,t=th();g.fillStyle=t.bg;g.fillRect(0,0,W,H);
+  try{var src=typeof page!=="undefined"&&page===1?$("cv1"):$("cv0");if(src&&src.width){var top=52,ah=H-top,sh=src.height,sw=Math.min(src.width,sh*W/ah),sh2=Math.min(sh,sw*ah/W);g.drawImage(src,src.width-sw,(sh-sh2)/2,sw,sh2,0,top,W,ah)}}catch(e){}
+  g.fillStyle="rgba(0,0,0,.72)";g.fillRect(0,0,W,50);g.fillStyle=t.tx;g.font="700 22px -apple-system,sans-serif";g.textBaseline="middle";g.textAlign="left";
+  var px=LIVEM?fp(Math.round((bid+ask)/2)):"–";g.fillText((MKT?MKT.n:SIMK)+"  "+px,12,25);
+  var pt=Pz.qty?(Pz.qty>0?"L ":"S ")+Math.abs(Pz.qty)+"  "+fd(openPnl(),true):"Flat  "+fd(dayPnl(),true),pv=Pz.qty?openPnl():dayPnl();
+  g.textAlign="right";g.fillStyle=pnlHid()?t.tx:(pv>=0?t.gain:t.loss);g.font="700 20px -apple-system,sans-serif";g.fillText(pt,W-12,25)}
+function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElement)document.exitPictureInPicture()}catch(e){}try{MP.v.webkitSetPresentationMode&&MP.v.webkitPresentationMode==="picture-in-picture"&&MP.v.webkitSetPresentationMode("inline")}catch(e){}}clearInterval(MP.iv);MP.iv=null;return}
+  if(!MP.cv){MP.cv=document.createElement("canvas");MP.cv.width=640;MP.cv.height=360;MP.g=MP.cv.getContext("2d")}
+  if(!MP.v){var v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("autopictureinpicture","");try{v.autoPictureInPicture=true}catch(e){}
+    v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";document.body.appendChild(v);MP.v=v;miniDraw();
+    try{v.srcObject=MP.cv.captureStream(4)}catch(e){toast("Mini-Player: dieses Gerät kann kein Bild-in-Bild aus der Seite");S.mini=false;saveS();return}
+    v.addEventListener("enterpictureinpicture",function(){MP.on=true});v.addEventListener("leavepictureinpicture",function(){MP.on=false});
+    v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture"})}
+  try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+  if(!MP.iv)MP.iv=setInterval(function(){if(S.mini)miniDraw()},500)}
+function miniStart(){if(!S.mini){S.mini=true;saveS()}miniSetup();var v=MP.v;if(!v)return;
+  try{if(v.requestPictureInPicture&&document.pictureInPictureEnabled!==false){v.play();v.requestPictureInPicture().catch(function(e){if(v.webkitSetPresentationMode)v.webkitSetPresentationMode("picture-in-picture");else toast("Bild-in-Bild nicht möglich: "+e.message)});return}
+    if(v.webkitSetPresentationMode){v.play();v.webkitSetPresentationMode("picture-in-picture");return}toast("Dieses Gerät kann kein Bild-in-Bild")}catch(e){toast("Bild-in-Bild nicht möglich: "+e.message)}}
+document.addEventListener("visibilitychange",function(){if(!S.mini||!MP.v)return;if(document.visibilityState==="hidden"){miniDraw();if(!MP.on&&MP.v.requestPictureInPicture)MP.v.requestPictureInPicture().catch(function(){})}else{try{MP.v.play()}catch(e){}}});
+document.addEventListener("pointerdown",function(){if(S.mini&&MP.v&&MP.v.paused)try{MP.v.play()}catch(e){}},{passive:true});
 function wakeOn(){try{if(navigator.wakeLock&&!CPW.lock)navigator.wakeLock.request("screen").then(function(l){CPW.lock=l;l.addEventListener("release",function(){CPW.lock=null})},function(){})}catch(e){}}
 function wakeOff(){try{if(CPW.lock)CPW.lock.release()}catch(e){}CPW.lock=null}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&RITH.copy.state().on)wakeOn()});
@@ -1520,7 +1543,7 @@ function drawTPO(){
 }
 /* ----- Heatmap ----- */
 var SCALE=[[0,[5,7,10]],[.45,[1,108,157]],[.62,[188,188,189]],[.77,[206,206,2]],[.88,[208,127,2]],[.96,[190,49,45]],[1,[124,32,30]]];
-var heat={low:55,up:1,con:92,bri:100,bubbles:true,book:true,bbo:true,cs:"theme",rm:0,bmin:2,bmax:26,bvol:0,bagg:true,bext:true,bline:false,bubB:"",bubS:"",bop:85,back:60},LUT=[];
+var heat={low:55,up:1,con:92,bri:100,bubbles:true,book:true,bbo:true,cs:"theme",rm:0,bmin:2,bmax:26,bvol:0,bagg:true,bext:true,bline:false,bubB:"",bubS:"",bop:85,back:60,cvd:false},LUT=[];
 var PRESETS={low:{low:55,up:1,con:92},mid:{low:35,up:1.5,con:60},high:{low:0,up:2,con:35}};
 var LUTA=null;
 function buildLUT(){LUTS={};LUTA=heat.cs==="split"?mkLUT(csStops("split","a"),heat.bri):null;if(heat.cs==="split"){LUT=mkLUT(csStops("split","b"),heat.bri);return}
@@ -1632,6 +1655,18 @@ function drawHeat(){
       if(rad>=10&&e.sz>=2){g.globalAlpha=1;g.font="600 "+Math.min(11,Math.round(rad*.9))+"px -apple-system,sans-serif";g.textAlign="center";g.lineWidth=2.5;g.strokeStyle="rgba(0,0,0,.7)";g.strokeText(Math.round(e.sz),x,yy);g.fillStyle="#fff";g.fillText(Math.round(e.sz),x,yy);g.globalAlpha=Math.max(.1,Math.min(1,(heat.bop||85)/100))}
     });g.globalAlpha=a0;
   }
+  /* CVD (09.12.2026, Chris): schmale Linie am unteren Rand, kumuliertes Delta (Kauf - Verkauf) seit Aufzeichnungsbeginn */
+  if(heat.cvd&&trades.length){var cH=Math.max(30,Math.min(56,Math.round(ph*.09))),cy0=ph-cH,cum=0,pts=[],bx=-1e9,tE=endT+1;
+    for(var ci=0;ci<trades.length;ci++){var tq=trades[ci];cum+=tq.s==="B"?tq.sz:-tq.sz;if(tq.t<tMin-1)continue;if(tq.t>tE)break;var xq=xc(tq.t);
+      if(xq-bx<2&&pts.length)pts[pts.length-1][1]=cum;else{pts.push([xq,cum]);bx=xq}}
+    if(pts.length>1){var mn=Infinity,mx=-Infinity;pts.forEach(function(q){if(q[1]<mn)mn=q[1];if(q[1]>mx)mx=q[1]});if(mx-mn<1){mx+=1;mn-=1}
+      var cyv=function(v){return cy0+4+(1-(v-mn)/(mx-mn))*(cH-8)};
+      g.fillStyle="rgba(0,0,0,.38)";g.fillRect(0,cy0,pw,cH);g.strokeStyle="rgba(255,255,255,.08)";g.lineWidth=1;g.beginPath();g.moveTo(0,cy0+.5);g.lineTo(pw,cy0+.5);g.stroke();
+      if(mn<0&&mx>0){var y0c=Math.round(cyv(0))+.5;g.setLineDash([3,4]);g.beginPath();g.moveTo(0,y0c);g.lineTo(pw,y0c);g.stroke();g.setLineDash([])}
+      var lv=pts[pts.length-1][1],lc=lv>=0?th().rrUp:th().rrDn;g.beginPath();pts.forEach(function(q,k){var yq=cyv(q[1]);if(k)g.lineTo(q[0],yq);else g.moveTo(q[0],yq)});
+      g.strokeStyle=lc;g.lineWidth=1.5;g.stroke();
+      g.font="600 10px -apple-system,sans-serif";g.textAlign="left";g.textBaseline="top";g.fillStyle=th().mu;g.fillText("CVD",5,cy0+3);
+      g.fillStyle=th().bg;g.fillRect(pw,cy0,axW,cH);g.fillStyle=lc;g.textBaseline="middle";g.fillText((lv>0?"+":"")+Math.round(lv).toLocaleString("de-DE"),pw+4,Math.max(cy0+8,Math.min(ph-8,cyv(lv))))}}
   if(ui.lines)posLines(g,V1,0,pw,yc);
   g.fillStyle=th().mu;g.font="10px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";
   var SS=[4,12,24,48,120,240,480],stp=SS[SS.length-1];for(var u=0;u<SS.length;u++){if(SS[u]*cw>=60){stp=SS[u];break}}
@@ -1939,7 +1974,7 @@ function hsync2(){if(!$("s_bop"))return;$("s_back").value=heat.back||60;$("v_bac
 function hsync(){hsync2();
   $("s_low").value=heat.low;$("s_up").value=heat.up;$("s_con").value=heat.con;$("s_bri").value=heat.bri;
   $("v_low").textContent=heat.low+" %";$("v_up").textContent=String(heat.up).replace(".",",")+" %";$("v_con").textContent=heat.con+" %";$("v_bri").textContent=heat.bri+" %";
-  $("c_bub").classList.toggle("sel",heat.bubbles);$("c_book").classList.toggle("sel",heat.book);$("c_bbo").classList.toggle("sel",heat.bbo);
+  $("c_bub").classList.toggle("sel",heat.bubbles);$("c_cvd").classList.toggle("sel",!!heat.cvd);$("c_book").classList.toggle("sel",heat.book);$("c_bbo").classList.toggle("sel",heat.bbo);
   $("s_rm").value=heat.rm||0;$("v_rm").textContent=(heat.rm||0)+" px";$("s_bmin").value=heat.bmin;$("s_bmax").value=heat.bmax;$("s_bvol").value=heat.bvol;$("v_bmin").textContent=heat.bmin+" px";$("v_bmax").textContent=heat.bmax+" px";$("v_bvol").textContent=heat.bvol?heat.bvol:"Auto";
   $("c_bext").classList.toggle("sel",!!heat.bext);$("c_bline").classList.toggle("sel",!!heat.bline);$("c_bagg").classList.toggle("sel",!!heat.bagg);
   [].forEach.call($("hcs").children,function(b){b.classList.toggle("sel",b.dataset.cs===((heat.cs==="theme"||!heat.cs||!CSN.some(function(q){return q[0]===heat.cs}))?"bluered":heat.cs))});sbSync();
@@ -1948,7 +1983,7 @@ function hsync(){hsync2();
 $("hsBtn").onclick=function(){var o=$("hset").classList.toggle("open");this.classList.toggle("sel",o)};
 [["s_low","low"],["s_up","up"],["s_con","con"],["s_bri","bri"],["s_rm","rm"],["s_bmin","bmin"],["s_bmax","bmax"],["s_bvol","bvol"]].forEach(function(p){$(p[0]).addEventListener("input",function(){heat[p[1]]=+this.value;if(p[1]==="bri")buildLUT();hsync();drawHeat()})});
 $("hpre").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var p=PRESETS[b.dataset.pr];heat.low=p.low;heat.up=p.up;heat.con=p.con;hsync();drawHeat()});
-[["c_bub","bubbles"],["c_book","book"],["c_bbo","bbo"],["c_bext","bext"],["c_bline","bline"],["c_bagg","bagg"]].forEach(function(p){$(p[0]).onclick=function(){heat[p[1]]=!heat[p[1]];hsync();drawHeat()}});
+[["c_bub","bubbles"],["c_book","book"],["c_bbo","bbo"],["c_bext","bext"],["c_bline","bline"],["c_bagg","bagg"],["c_cvd","cvd"]].forEach(function(p){$(p[0]).onclick=function(){heat[p[1]]=!heat[p[1]];hsync();drawHeat()}});
 $("s_back").oninput=function(){heat.back=+this.value;NS=Math.round(heat.back*24);hsync2();drawHeat();saveS()};$("s_bop").oninput=function(){heat.bop=+this.value;hsync2();drawHeat();saveS()};$("s_bubB").oninput=function(){heat.bubB=this.value;hsync2();drawHeat();saveS()};$("s_bubS").oninput=function(){heat.bubS=this.value;hsync2();drawHeat();saveS()};$("c_bubD").onclick=function(){heat.bubB="";heat.bubS="";hsync2();drawHeat();saveS()};
 $("hcs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;heat.cs=b.dataset.cs;buildLUT();CURPANES_RESET();hsync();saveS();draw()});
 hsync();
@@ -2200,6 +2235,8 @@ function sxHandle(b){
   if(d.tg){var t=d.tg;
     if(t==="feedFixed"){S.feedFixed=S.feedFixed===false;return true}
     if(t==="autoLogin"){S.autoLogin=S.autoLogin===false;return true}
+    if(t==="mini"){S.mini=!S.mini;miniSetup();toast(S.mini?"Mini-Player an":"Mini-Player aus");return true}
+    if(t==="minigo"){miniStart();return false}
     if(t.indexOf("afeed:")===0){st=accSetW(t.slice(6));st.feedOn=st.feedOn===false;toast(st.feedOn?"Datenfeed aktiviert":"Datenfeed deaktiviert");return true}
     if(t.indexOf("aauto:")===0){st=accSetW(t.slice(6));st.auto=st.auto===false;return true}
     if(t==="cpon"){var G=cpG();if(!cpData().on){cpData().on=true;S.acct=G.master;toast("Copy-Trader an · Master: "+acctName())}else{cpFlatten();cpData().on=false;toast("Copy-Trader aus – Follower-Positionen geschlossen")}return true}
@@ -2287,8 +2324,11 @@ function renderSettings(){
   h+=row("PnL am Entry-Strich",seg("pnlMode",[["usd","Dollar"],["ticks","Ticks"],["none","Aus"]],S.pnlMode),S.pnlMode==="none"?"nur Kontrakte im Markt":"");
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
+  h+=head("Mini-Player");
+  h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
+  h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div><div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #28</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #29</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2832,7 +2872,7 @@ $("mkSel").addEventListener("change",function(){
   if(!LIVEM&&(Pz.qty||orders.length)){toast("Erst Position schließen und Orders löschen");this.value=MKT.n;return}/* live: Position bleibt bei Rithmic, je Markt gespiegelt */
   var ac=activeChart();if(ac)ac.mkt=this.value;setMarket(this.value);toast("Markt gewechselt: "+MKT.n+(liveQ(this.value)?" (Rithmic live)":rithLive()?" (Kurse werden geladen)":" (nicht verbunden)"));
 });
-try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}if(heat.cs==="theme"||!CSN.some(function(q){return q[0]===heat.cs}))heat.cs="bluered";NS=Math.round((heat.back||60)*24);buildLUT();favMig();if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
+try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}setTimeout(function(){if(S.mini)miniSetup()},1500);if(heat.cs==="theme"||!CSN.some(function(q){return q[0]===heat.cs}))heat.cs="bluered";NS=Math.round((heat.back||60)*24);buildLUT();favMig();if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
