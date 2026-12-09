@@ -855,7 +855,7 @@ function rithTrade(root,m){var _st=RITH.state(),_k=root+"|"+(_st&&_st.info&&_st.
       var j=Math.floor((dt.getHours()*60+dt.getMinutes())/30),a=c.tpo[px]||(c.tpo[px]=[]);if(a[a.length-1]!==j)a.push(j);c.vol[px]=(c.vol[px]||0)+sz;if(px>c.h)c.h=px;if(px<c.l)c.l=px;c.c=px;c.st=null;ch.px=px;return}
     var ts=tfOf(ch)*1000,t0=Math.floor(ms/ts)*ts;
     if(!c||t0>c.t){c={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles.push(c);ch.cur=c;ch.baseT=t0;
-      PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=ch.candles.length-1.5)pn.V.vEnd=ch.candles.length})}
+      PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=ch.candles.length-1.5)pn.V.vEnd+=1})}
     if(px>c.h)c.h=px;if(px<c.l)c.l=px;c.c=px;c.vol=(c.vol||0)+sz;if(side){var f=c.fp[px]||(c.fp[px]=[0,0]);f[side==="B"?1:0]+=sz}ch.px=px});
   if(LIVEM&&liveBase(SIMK)===root&&side){tradeAdd(t,Math.round(px0/TICK),sz,side)}}
 /* (09.12.2026, Chris) Kerzen-Speicher wie die Station (data/feedbars): Rithmic-Kerzen bleiben am Handy (IndexedDB) und
@@ -1330,7 +1330,7 @@ function domA(k,f){var s=Math.max(0,Math.min(1,(k-.04)/.58));s=s*s*(3-2*s);retur
 /* Orderbuch fest links neben der Preisskala (09.12.2026, Chris: bleibt dort, egal wie der Chart geschoben wird), über alle Preise im Bild */
 function drawDOMBook(g,pw,ph,yt,ps,tkBot,tkTop){var C=icfg().dom;if(!C.book)return;var root=liveBase(CURCH.mkt),hb=root&&HB[root];if(!CURCH.live||!hb||!hb.length)return;
   var s=hb[hb.length-1];if(Date.now()-s.t>10000)return;var L=s.L,q=RITH.state()&&RITH.state().quotes[root],bidTk=q&&q.bid>0?Math.round(q.bid/TICK):null,mx=1,j;
-  var ref=CURPANE.hc&&CURPANE.hc.domTop;for(j=1;j<L.length;j+=2)if(L[j]>mx)mx=L[j];ref=ref||mx;var bwMax=Math.min(64,pw*.18),rh=Math.max(1,ps-(ps>3?1:0)),c=th();
+  var ref=CURPANE.hc&&CURPANE.hc.domTop;for(j=1;j<L.length;j+=2)if(L[j]>mx)mx=L[j];ref=ref||mx;var bwMax=Math.min(C.bw||64,pw*.4),rh=Math.max(1,ps-(ps>3?1:0)),c=th();
   for(j=0;j<L.length;j+=2){var tk=L[j];if(tk<tkBot-1||tk>tkTop+1)continue;var w=Math.min(bwMax,Math.sqrt(L[j+1]/ref)*bwMax*.55);if(w<1)continue;var y=yt(tk+.5);
     g.fillStyle=(bidTk!=null?tk<=bidTk:false)?c.bookBid:c.bookAsk;g.fillRect(pw-w,y+(ps>3?.5:0),w,rh)}
   if(ps>=9){g.font=Math.min(10,ps-2)+"px -apple-system,sans-serif";g.textAlign="right";g.textBaseline="middle";g.fillStyle=c.tx;for(j=0;j<L.length;j+=2){var tk2=L[j];if(tk2<tkBot||tk2>tkTop||L[j+1]<ref*.15)continue;g.fillText(Math.round(L[j+1]),pw-3,yt(tk2))}}}
@@ -2219,7 +2219,7 @@ function indSub(id){var C=icfg(),h='';
   else if(id==="boll")h+='<div class="sub2">Periode</div>'+chipsRow("isv","bp",[[10,"10"],[20,"20"],[50,"50"]],C.boll.p)+'<div class="sub2">Abweichung (σ)</div>'+chipsRow("isv","bk",[[1.5,"1,5"],[2,"2"],[2.5,"2,5"],[3,"3"]],C.boll.k);
   else if(id==="rsi"){var R=C.rsi;h+='<div class="sub2">Periode</div>'+chipsRow("isv","rp",[[7,"7"],[14,"14"],[21,"21"]],R.p)+'<div class="sub2">Untere Grenze</div>'+chipsRow("isv","rl",[[20,"20"],[25,"25"],[30,"30"],[35,"35"]],R.lo)+'<div class="sub2">Obere Grenze</div>'+chipsRow("isv","rh",[[65,"65"],[70,"70"],[75,"75"],[80,"80"]],R.hi)+'<div class="sub2">Alarme</div>'+togRow("ral:lo",UI("bell",14)+" Alarm wenn RSI unter "+R.lo+" fällt",R.aLo)+togRow("ral:hi",UI("bell",14)+" Alarm wenn RSI über "+R.hi+" steigt",R.aHi)}
   else if(id==="dom"){var Dm=C.dom;h+=domSl("dl","Lowcut – schwache Limits ausblenden",Dm.low,0,95,1,"%")+domSl("du","Uppercut – größte Limits gleich stark",Dm.up,.5,20,.5,"%")+domSl("dc","Kontrast (höher = stärkere Limits)",Dm.con,0,150,1,"")+domSl("dt","Schwache Limits durchsichtig (nur die starken bleiben)",Dm.tr,0,100,1,"%")+'<div class="dscale" style="background:'+csGrad(Dm.cs||"bluered")+'"></div><div class="sub2">Farbschema</div><div class="chips" style="flex-wrap:wrap;margin-bottom:6px">'+CSN.map(function(q){return '<button style="width:auto;padding:0 12px" data-isv="dcs:'+q[0]+'" class="'+((Dm.cs||"bluered")===q[0]?"on":"")+'"><i class="csp" style="background:'+csGrad(q[0])+'"></i>'+q[1]+'</button>'}).join("")+'</div>'+
-    '<div class="chips" style="flex-wrap:wrap;margin:4px 0 6px"><button style="width:auto;padding:0 12px" data-isv="dx:1" class="'+(Dm.ext?'on':'')+'">Limits nach rechts verlängern</button><button style="width:auto;padding:0 12px" data-isv="db:1" class="'+(Dm.book?'on':'')+'">Orderbuch an der Preisskala</button></div>'+
+    '<div class="chips" style="flex-wrap:wrap;margin:4px 0 6px"><button style="width:auto;padding:0 12px" data-isv="dx:1" class="'+(Dm.ext?'on':'')+'">Limits nach rechts verlängern</button><button style="width:auto;padding:0 12px" data-isv="db:1" class="'+(Dm.book?'on':'')+'">Orderbuch an der Preisskala</button></div>'+(Dm.book?domSl("dw","Orderbuch-Breite (px)",Dm.bw||64,12,120,2,""):"")+
     '<div class="sub2">Echte Limit Orders aus dem Rithmic-Orderbuch, Werte wie die Station. Aufgezeichnet ab dem Öffnen der App – davor gibt es keinen Orderbuch-Verlauf.</div>'}
   if(id==="boll")h+='<div class="sub2">Alarme am äußeren Rand</div>'+togRow("bal:u",UI("bell",14)+" Alarm am oberen Band",C.boll.aU)+togRow("bal:l",UI("bell",14)+" Alarm am unteren Band",C.boll.aL);
   return h}
@@ -2232,7 +2232,7 @@ function renderInd(){
     if(op)h+=indSub(id)});
   $("ipop").innerHTML=h}
 $("cInd").onclick=function(e){e.stopPropagation();$("tfp").classList.remove("open");var p=$("ipop");if(p.classList.toggle("open")){INDOPEN={};renderInd()}};
-$("ipop").addEventListener("input",function(e){var r=e.target.closest("[data-dsl]");if(!r)return;var C=icfg(),k={dl:"low",du:"up",dc:"con",dt:"tr"}[r.dataset.dsl];C.dom[k]=+r.value;var lb=$("ipop").querySelector('[data-dslv="'+r.dataset.dsl+'"]');if(lb)lb.textContent=String(r.value).replace(".",",")+r.dataset.u;CURPANES_RESET();draw();clearTimeout(r._t);r._t=setTimeout(saveS,400)});
+$("ipop").addEventListener("input",function(e){var r=e.target.closest("[data-dsl]");if(!r)return;var C=icfg(),k={dl:"low",du:"up",dc:"con",dt:"tr",dw:"bw"}[r.dataset.dsl];C.dom[k]=+r.value;var lb=$("ipop").querySelector('[data-dslv="'+r.dataset.dsl+'"]');if(lb)lb.textContent=String(r.value).replace(".",",")+r.dataset.u;CURPANES_RESET();draw();clearTimeout(r._t);r._t=setTimeout(saveS,400)});
 $("ipop").addEventListener("change",function(e){if(e.target.closest("[data-dsl]"))saveS()});
 $("ipop").addEventListener("click",function(e){e.stopPropagation();var b=e.target.closest("button");
   if(!b){var rw=e.target.closest("[data-iop]");if(rw){INDOPEN[rw.dataset.iop]=!INDOPEN[rw.dataset.iop];renderInd()}return}
@@ -2372,7 +2372,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #38</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #39</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
