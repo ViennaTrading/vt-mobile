@@ -489,7 +489,12 @@ function hash(a,b){var h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Mat
 var TFS=[["1s",1],["5s",5],["15s",15],["30s",30],["1m",60],["2m",120],["3m",180],["5m",300],["15m",900],["30m",1800],["1h",3600],["2h",7200],["4h",14400],["1D",86400],["1W",604800]];
 var MAXBARS=40000,histN=0,histOld=0,tfVolF=1,heatT0=0,capWarned=false;
 var SIMK="NQ",CURCH=null,CURPANE=null,CHS=[],CHID=1,PANES=[];
-function setMktGlobals(k){var m=MK[k];MKT=m;TICK=m.tick;TV=m.tv;DEC=m.dec;CUR=m.cur;VM=m.vol;P0=Math.round(m.px/m.tick)}
+/* (09.12.2026, Chris) Cross-Trading: Chart im Mini (NQ/ES), Orders, Position und P&L im Micro (MNQ/MES) */
+var MICRO={NQ:"MNQ",ES:"MES"};
+function TMK(){return typeof S!=="undefined"&&S&&S.cross&&MICRO[SIMK]?MICRO[SIMK]:SIMK}
+function crossOn(){return TMK()!==SIMK}
+function setMktGlobals(k){var m=MK[k];MKT=m;TICK=m.tick;TV=m.tv;DEC=m.dec;CUR=m.cur;VM=m.vol;P0=Math.round(m.px/m.tick);
+  if(k===SIMK&&crossOn())TV=MK[TMK()].tv;MAXC=/^M/.test(k===SIMK?TMK():k)?50:5}
 function activeChart(){var p=PANES[S.activePane||0];return p&&p.chart?p.chart:(CHS[0]||null)}
 function curMk(){var c=CURCH||activeChart();return c?c.mkt:SIMK}
 function tfSec(){var c=CURCH||activeChart(),tf=c?c.tf:S.tf;if(tf==="TPO")return 1800;for(var i=0;i<TFS.length;i++)if(TFS[i][0]===tf)return TFS[i][1];return 900}
@@ -669,7 +674,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #59");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #60");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -752,11 +757,13 @@ function act(a){
   if(a==="lock")return lkToggle();
   if(a==="eye"){S.hideAcct=!S.hideAcct;saveS();acStrip.h=null;renderAll();toast(S.hideAcct?"Konten verdeckt":"Konten sichtbar");return}
   if(a==="trd"){S.showTr=!S.showTr;saveS();acStrip.h=null;renderTrade();draw();toast(S.showTr?"Trades im Chart an":"Trades im Chart aus");return}
+  if(a==="cross"){var oldR=RITH.rootOf(TMK()),hadP=LIVEM&&Pz.qty;S.cross=!S.cross;saveS();setMktGlobals(SIMK);FEE=MK[TMK()].fee;ui.qty=Math.max(1,Math.min(MAXC,ui.qty));if(LIVEM)mirrorLive();
+    toast((S.cross?"Cross-Trading an: Orders, Position und P&L im "+TMK():"Cross-Trading aus: wieder im "+SIMK)+(hadP?" – offene "+oldR+"-Position bleibt bei Rithmic (Stop/Ziel laufen weiter)":""));renderAll();return}
   if(a==="pm"){PM.live=!PM.live;toast(PM.live?"LIVE: neue Einstiege gehen echt an Rithmic":"Probelauf: neue Einstiege werden nur geprüft, nichts gesendet");renderTrade();return}
   if(a==="racct"){acMenu();return}
   if(LIVEM){var ac=rAcct(),O=RITH.ORD;
     if(a==="flat"){O.closeAll({account:ac,live:true}).then(liveDone,liveErr);return}
-    if(a==="be"){O.breakEven({account:ac,market:SIMK,ticks:S.beTicks||0,live:true}).then(liveDone,liveErr);return}
+    if(a==="be"){O.breakEven({account:ac,market:TMK(),ticks:S.beTicks||0,live:true}).then(liveDone,liveErr);return}
     if(a==="cancel"){O.cancelAll({account:ac,live:true}).then(liveDone,liveErr);return}
     if(a==="rev"){toast("Umkehren geht mit echtem Konto nicht – erst schließen, dann neu einsteigen.");return}}
   if(a==="flat"){
@@ -844,7 +851,7 @@ function lkText(){var s=Math.ceil(lkLeft()/1000);return s>0?Math.floor(s/60)+":"
 function lkToggle(){if(lkLeft()){RITH.lock.close();toast("Schloss zu – keine neuen Einstiege. Schließen geht immer.")}else{RITH.lock.open();toast("Schloss offen: 5 Minuten für einen neuen Trade, danach sperrt es sich selbst.")}renderTrade()}
 function lockMsg(){toast("Gesperrt: erst das Schloss unten im Trade-Panel antippen (5 Minuten offen). Schließen geht immer.")}
 function tfOf(ch){if(ch.tf==="TPO")return 1800;for(var i=0;i<TFS.length;i++)if(TFS[i][0]===ch.tf)return TFS[i][1];return 900}
-function mirrorLive(){var a=rAcct(),r=RITH.rootOf(SIMK),st=RITH.state(),p=RITH.posOf(a,r)||{qty:0};
+function mirrorLive(){var a=rAcct(),r=RITH.rootOf(TMK()),st=RITH.state(),p=RITH.posOf(a,r)||{qty:0};
   Pz.qty=p.qty||0;Pz.avg=p.qty&&p.avg?p.avg/TICK:0;var sg=Math.sign(Pz.qty);
   orders=RITH.workingOrders(st.orders,a).filter(function(o){return RITH.rootOf(o.contract)===r}).map(function(o){var side=o.side==="buy"?"B":"S",ex=o.exit||(sg&&(side==="B"?1:-1)===-sg?(o.type==="Stop"?"SL":"TP"):"");
     return{id:"r"+o.id,rid:o.id,k:ex==="SL"?"stop":ex==="TP"?"tgt":o.type==="Stop"?"stp":"lmt",side:side,qty:o.qty,p:Math.round(o.price/TICK),br:!!ex}});
@@ -957,13 +964,13 @@ function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in diese
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
   if(!exit&&!lkLeft()){lockMsg();return}
-  var T={account:a,market:SIMK,side:side==="B"?"buy":"sell",qty:q,sl:ui.bracket?ui.sl:0,tp:ui.bracket?ui.tp:0,live:exit||PM.live},O=RITH.ORD;
+  var T={account:a,market:TMK(),side:side==="B"?"buy":"sell",qty:q,sl:ui.bracket?ui.sl:0,tp:ui.bracket?ui.tp:0,live:exit||PM.live},O=RITH.ORD;
   (ui.type==="mkt"?O.market(T):O.limit(Object.assign(T,{price:+(ui.px*TICK).toFixed(6),stop:ui.type==="stp"}))).then(liveDone,liveErr)}
 function lpLive(kind,side,p){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
   if(!exit&&!lkLeft()){lockMsg();return}
-  RITH.ORD.limit({account:a,market:SIMK,side:side==="B"?"buy":"sell",qty:q,price:+(p*TICK).toFixed(6),stop:kind==="stp",sl:!exit&&ui.bracket?ui.sl:0,tp:!exit&&ui.bracket?ui.tp:0,live:exit||PM.live}).then(liveDone,liveErr)}
+  RITH.ORD.limit({account:a,market:TMK(),side:side==="B"?"buy":"sell",qty:q,price:+(p*TICK).toFixed(6),stop:kind==="stp",sl:!exit&&ui.bracket?ui.sl:0,tp:!exit&&ui.bracket?ui.tp:0,live:exit||PM.live}).then(liveDone,liveErr)}
 function liveDone(r){toast(r&&r.dry?"Probelauf – nichts gesendet: "+r.would:"Gesendet: "+(r&&r.sent||"ok"));renderAll()}
 function liveErr(e){toast(String(e&&e.message||e))}
 /* (09.12.2026) Kurslücken nach Sperren/Wegwischen: iOS hält die Seite im Hintergrund an, es kommen keine Ticks. Beim Zurückkommen holt die App die
@@ -1116,7 +1123,7 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 /* ---------- Rendering: DOM ---------- */
 function renderHead(){
   var fa=feedAcct(),lq=LIVEM&&liveQ(SIMK),m0=MK[SIMK],r0=RITH.rootOf(SIMK);$("hfd").style.color=lq?"var(--buy2)":"var(--mu)";$("hfl").textContent=lq?"Live · Rithmic":rithLive()?"Warte auf Kurse":"Nicht verbunden";
-  $("mkSub").textContent=acNs(lq?(r0&&r0!==liveBase(SIMK)?"M":"")+lq.contract+" · "+(rAcct()||"–")+" · Live":rithLive()?"Rithmic verbunden · "+(rAcct()||"–"):"Rithmic: Zahnrad › Konto");
+  $("mkSub").textContent=acNs(lq?(r0&&r0!==liveBase(SIMK)?"M":"")+lq.contract+(crossOn()?" → "+TMK():"")+" · "+(rAcct()||"–")+" · Live":rithLive()?"Rithmic verbunden · "+(rAcct()||"–"):"Rithmic: Zahnrad › Konto");
   $("hpx").textContent=lq?fp(bid):"–";
   var pnl=openPnl(),h;
   if(!LIVEM)h='<span class="sub">'+(rithLive()?"Warte auf echte Kurse für "+MKT.n:"Ohne Rithmic keine Kurse, Konten und Orders")+'</span>';
@@ -1131,7 +1138,7 @@ function acStrip(){
   var l1='<span class="dt'+(on?' g':'')+'"></span><b>'+String(nm).replace(/</g,"&lt;")+'</b> <span class="m">'+(on?(rit?'verbunden · Rithmic live':'Rithmic getrennt'):'nicht verbunden')+'</span>';
   var l2='<span class="dt'+(cpon?' g':'')+'"></span>Copy-Trader <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> <span class="m">'+(cpon?'an · '+nf+' Folgekonto'+(nf===1?'':'en'):'aus')+'</span>';
   var lk=lkLeft(),ra=rAcct(),hl='<button class="lk'+(lk?' open':'')+'" data-a="lock" aria-label="Order-Schloss: '+(lk?'offen':'zu')+'">'+(lk?LKO:LKC)+'<span id="lkT"></span></button><button class="lk ey'+(S.hideAcct?' on':'')+'" data-a="eye" aria-label="Konten '+(S.hideAcct?'zeigen':'verdecken')+'">'+(S.hideAcct?EYC:EYO)+'</button><button class="lk ey'+(S.showTr?' on':'')+'" data-a="trd" aria-label="Trades im Chart '+(S.showTr?'ausblenden':'einblenden')+'">'+TRI+'</button>';
-  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button><span class="i" data-a="racct"><span class="dt g"></span><b>'+String(acN(ra||"–")).replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
+  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button>'+(MICRO[SIMK]?'<button class="pm" data-a="cross" aria-label="Cross-Trading: im Micro handeln" style="'+(S.cross?'background:var(--buy);color:#fff;border-color:transparent':'')+'">'+(S.cross?'Micro '+MICRO[SIMK]:'Mini '+SIMK)+'</button>':'')+'<span class="i" data-a="racct"><span class="dt g"></span><b>'+String(acN(ra||"–")).replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
     var CS=RITH.copy.state();
     l1='<span class="dt g"></span><b>'+String(acN(ra)).replace(/</g,"&lt;")+'</b> <span class="m">Rithmic live · Einstiege '+(PM.live?'LIVE':'im Probelauf')+'</span>';
     l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>'+(CS.exits?'nur noch Ausstiege':'läuft echt')+'</b> <span class="m">→ '+CS.fol.map(function(f){return acN(f.a)+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>'+(CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':''):CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
@@ -2220,7 +2227,7 @@ $("ord").addEventListener("click",function(e){
   var c=e.target.closest("[data-cx]");if(c&&LIVEM){var oc=orders.filter(function(o){return o.id===c.dataset.cx})[0];if(oc)RITH.ORD.cancel({account:rAcct(),basket:oc.rid,live:true}).then(liveDone,liveErr);return}
   if(c){orders=orders.filter(function(o){return o.id!==+c.dataset.cx});renderAll();return}
   var m=e.target.closest("[data-mk]");if(m&&LIVEM){if(!Pz.qty)return;var k0=m.dataset.mk,sgn=Math.sign(Pz.qty),tk0=Math.round(k0==="stop"?Pz.avg-sgn*ui.sl:Pz.avg+sgn*ui.tp);
-    RITH.ORD.limit({account:rAcct(),market:SIMK,side:sgn>0?"sell":"buy",qty:Math.abs(Pz.qty),price:+(tk0*TICK).toFixed(6),stop:k0==="stop",sl:0,tp:0,live:true}).then(liveDone,liveErr);return}
+    RITH.ORD.limit({account:rAcct(),market:TMK(),side:sgn>0?"sell":"buy",qty:Math.abs(Pz.qty),price:+(tk0*TICK).toFixed(6),stop:k0==="stop",sl:0,tp:0,live:true}).then(liveDone,liveErr);return}
   if(m){var k=m.dataset.mk;setBr(k,Math.round(k==="stop"?Pz.avg-Math.sign(Pz.qty)*ui.sl:Pz.avg+Math.sign(Pz.qty)*ui.tp));renderAll();return}
   var s=e.target.closest("[data-bs]");if(s&&LIVEM){var pr0=s.dataset.bs.split(","),bo=orders.filter(function(o){return o.br&&o.k===pr0[0]})[0];if(bo)RITH.ORD.move({account:rAcct(),basket:bo.rid,price:+((bo.p+ +pr0[1])*TICK).toFixed(6),live:true}).then(liveDone,liveErr);return}
   if(s){var pr=s.dataset.bs.split(",");var cu=brP(pr[0]);if(cu!==null){setBr(pr[0],cu+ +pr[1]);renderAll()}}
@@ -2230,7 +2237,7 @@ if(window.ResizeObserver)new ResizeObserver(draw).observe($("pages"));
 
 /* ---------- Start ---------- */
 function setMarket(k,keep){
-  var m=MK[k];SIMK=k;setMktGlobals(k);FEE=m.fee;
+  var m=MK[k];SIMK=k;setMktGlobals(k);FEE=MK[TMK()].fee;
   R=mulberry(m.seed*7919+20261209);
   bid=P0;ask=P0+1;t=0;samples=[];trades=[];TRK.t=-1;walls=[];
   heatT0=Math.floor(Date.now()/900000)*900000;resetHeat();
@@ -2551,7 +2558,7 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #59</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #60</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
