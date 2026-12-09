@@ -932,6 +932,25 @@ function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in diese
   (ui.type==="mkt"?O.market(T):O.limit(Object.assign(T,{price:+(ui.px*TICK).toFixed(6),stop:ui.type==="stp"}))).then(liveDone,liveErr)}
 function liveDone(r){toast(r&&r.dry?"Probelauf – nichts gesendet: "+r.would:"Gesendet: "+(r&&r.sent||"ok"));renderAll()}
 function liveErr(e){toast(String(e&&e.message||e))}
+/* (09.12.2026) Kurslücken nach Sperren/Wegwischen: iOS hält die Seite im Hintergrund an, es kommen keine Ticks. Beim Zurückkommen holt die App die
+   verpassten Kerzen von Rithmic (Sekunden- bzw. 1-Min-Kerzen ab Wegwischen) und fügt sie ein bzw. ergänzt Hoch/Tief/Schluss. Das Orderbuch (Heatmap) lässt sich nicht nachholen. */
+var HIDAT=0;
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden"){HIDAT=Date.now();return}
+  var since=HIDAT;HIDAT=0;if(!since||Date.now()-since<5000)return;setTimeout(function(){gapFill(since)},1500);setTimeout(function(){gapFill(since)},8000)});
+function gapFill(since){if(!rithLive())return;var done=0;
+  CHS.forEach(function(ch){if(!ch||!ch.live||ch.loading||ch.type==="tpo"||!ch.candles||!ch.candles.length)return;var ts=tfOf(ch);if(!(ts>0)||ts>=86400)return;
+    var tk=MK[ch.mkt].tick,base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),from=Math.floor(since/1000)-Math.max(180,ts*2),gen=ch.gen;
+    RITH.bars(base,from,now+60,ts<60?1:2,ts<60?ts:1).then(function(rows){if(ch.gen!==gen||!rows||!rows.length)return;var n=gapMerge(ch,rows,tk,ts);if(n){done+=n;draw()}}).catch(function(){})})}
+function gapMerge(ch,rows,tk,ts){var T=ts*1000,bk={},ord=[],nowB=Math.floor(Date.now()/T)*T;
+  rows.forEach(function(r){var b0=Math.floor(r.t/T)*T,o=Math.round(r.o/tk),h=Math.round(r.h/tk),l=Math.round(r.l/tk),c=Math.round(r.c/tk),a=bk[b0];
+    if(!a){a=bk[b0]={t:b0,o:o,h:h,l:l,c:c,v:0};ord.push(b0)}if(h>a.h)a.h=h;if(l<a.l)a.l=l;a.c=c;a.v+=r.v});
+  var cs=ch.candles,byT={},i,ins=0,len0=cs.length;for(i=Math.max(0,cs.length-3000);i<cs.length;i++)if(cs[i]&&cs[i].t!=null)byT[cs[i].t]=cs[i];
+  ord.forEach(function(t){var a=bk[t],e=byT[t];
+    if(e){if(a.h>e.h)e.h=a.h;if(a.l<e.l)e.l=a.l;if(t<nowB){e.c=a.c;if(a.v>(e.vol||0))e.vol=a.v}}
+    else if(t<=nowB){var pv=a.v/(a.h-a.l+1),vd={};for(var k=a.l;k<=a.h;k++)vd[k]=[pv,0];cs.push({t:t,o:a.o,h:a.h,l:a.l,c:a.c,vol:a.v,fp:{},vd:vd});ins++}});
+  if(ins){cs.sort(function(x,y){return x.t-y.t});ch.cur=cs[cs.length-1];ch.baseT=ch.cur.t;
+    PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=len0-1.5)pn.V.vEnd+=ins})}
+  return ins}
 function hasT(cs,n){return n>0&&cs[0]&&cs[0].t!=null&&cs[n-1]&&cs[n-1].t!=null}
 function cT(i,n,ts){var b=candles[i];return b&&b.t!=null?b.t:V0.baseT-(n-1-i)*ts}
 function t2i(cs,t,n,tsm,bt){if(!hasT(cs,n))return (n-1)-(bt-t)/tsm;if(t>=cs[n-1].t)return n-1+(t-cs[n-1].t)/tsm;if(t<=cs[0].t)return (t-cs[0].t)/tsm;
@@ -2445,7 +2464,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #48</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #49</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
