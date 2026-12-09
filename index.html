@@ -1204,7 +1204,7 @@ function initCharts(){
   if(S.pgs&&S.pgs.length){PAGES=S.pgs;PGI=Math.min(S.pg||0,PAGES.length-1);pgApply(PAGES[PGI])}else{PAGES=[pgSnap()];PGI=0}}
 function resetHeat(){V1.end=null;V1.nv=NS;V1.auto=true}
 function clk(ms,sec){var d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+(sec?":"+String(d.getSeconds()).padStart(2,"0"):"")}
-var NICE=[1,2,4,5,10,20,25,40,50,100,200,250,400,500,1000,2000,5000];
+var NICE=[1,2,4,5,10,20,25,40,50,100,200,250,400,500,1000,2000,5000,10000,20000,50000];
 function niceStep(minTicks){for(var i=0;i<NICE.length;i++)if(NICE[i]>=minTicks)return NICE[i];return NICE[NICE.length-1]}
 function pnlTicks(){var q=Math.abs(Pz.qty)||1,tk=openPnl()/(TV*q);return (tk>0?"+":tk<0?"−":"")+Math.abs(Math.round(tk*10)/10).toString().replace(".",",")+" Ticks"}
 function axTags(g,pw,axW,ph){
@@ -1775,7 +1775,7 @@ function gestures(cv,V,api){
     var old=P[e.pointerId];if(!old)return;var p=pos(e);P[e.pointerId]=p;
     if(ids().length>1){purge();if(ids().length<2&&mode==="pinch"){mode="pan";moved=99}}
     if(mode==="pinch"&&ids().length===2){
-      var q=dist(),rx=Math.max(q.dx,24)/Math.max(pd.dx,24),ry=(q.dy>40&&pd.dy>40)?q.dy/pd.dy:1;
+      var q=dist(),rx=Math.max(q.dx,24)/Math.max(pd.dx,24),ry=(Math.max(q.dy,pd.dy)>Math.max(q.dx,pd.dx)*.45&&Math.max(q.dy,pd.dy)>30)?Math.max(q.dy,14)/Math.max(pd.dy,14):1;
       rx=Math.max(.9,Math.min(1.12,rx));ry=Math.max(.9,Math.min(1.12,ry));
       if(XH.cv===cv)XH.cv=null;api.zoom(rx,ry,q.cx,q.cy);pd=q;moved=99;
     }else if(mode==="pan"){
@@ -2007,7 +2007,7 @@ var api0={
   pan:function(dx,dy){if(CURCH.type==="tpo"&&V0.invF)V0.vEnd=V0.invF(V0.offF(V0.vEnd)-dx);else V0.vEnd-=dx/V0.bw;if(dy){V0.auto=false;V0.cy+=dy/V0.ps}if(CURCH.type!=="tpo")checkMore();draw()},
   zoom:function(rx,ry,ax,ay){
     if(rx!==1){var bp=V0.vEnd-(V0.xR-ax)/V0.bw;V0.fitAll=false;V0.bw=CURCH.type==="tpo"?Math.max(3,Math.min(600,V0.bw*rx)):Math.max(.2,Math.min(220,V0.bw*rx));V0.vEnd=bp+(V0.xR-ax)/V0.bw}
-    if(ry!==1){V0.auto=false;var tp=V0.cy-(ay-V0.ph/2)/V0.ps;V0.ps=Math.max(.15,Math.min(60,V0.ps*ry));V0.cy=tp+(ay-V0.ph/2)/V0.ps}
+    if(ry!==1){V0.auto=false;var tp=V0.cy-(ay-V0.ph/2)/V0.ps;V0.ps=Math.max(.01,Math.min(60,V0.ps*ry));V0.cy=tp+(ay-V0.ph/2)/V0.ps}
     if(CURCH.type!=="tpo")checkMore();draw()},
   reset:function(){resetChart();draw()},
   drag:function(kind,y){if(LIVEM&&(kind==="stop"||kind==="tgt"||kind.indexOf("ord:")===0)){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}var tk=Math.round(V0.y2t(y));
@@ -2021,7 +2021,7 @@ var api1={
   zoom:function(rx,ry,ax,ay){
     if(rx!==1){var lt=samples[samples.length-1].t,cw0=V1.pw/V1.nv,endT=V1.end===null?lt:V1.end,tp=endT+.5-(V1.pw-ax)/cw0;
       V1.nv=Math.max(8,Math.min(NS,V1.nv/rx));var cw1=V1.pw/V1.nv,ne=tp+(V1.pw-ax)/cw1-.5;V1.end=ne>=lt?null:ne}
-    if(ry!==1){V1.auto=false;var pp=V1.cy-(ay-V1.ph/2)/V1.ps;V1.ps=Math.max(.06,Math.min(60,V1.ps*ry));V1.cy=pp+(ay-V1.ph/2)/V1.ps}
+    if(ry!==1){V1.auto=false;var pp=V1.cy-(ay-V1.ph/2)/V1.ps;V1.ps=Math.max(.01,Math.min(60,V1.ps*ry));V1.cy=pp+(ay-V1.ph/2)/V1.ps}
     draw()},
   reset:function(){resetHeat();draw()},
   drag:function(kind,y){if(LIVEM){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
@@ -2415,7 +2415,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #44</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #45</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
