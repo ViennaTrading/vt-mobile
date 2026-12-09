@@ -956,11 +956,29 @@ function miniDraw(){var c=MP.cv,g=MP.g;if(!c)return;var W=c.width,H=c.height,t=t
   var px=LIVEM?fp(Math.round((bid+ask)/2)):"–";g.fillText((MKT?MKT.n:SIMK)+"  "+px,12,25);
   var pt=Pz.qty?(Pz.qty>0?"L ":"S ")+Math.abs(Pz.qty)+"  "+fd(openPnl(),true):"Flat  "+fd(dayPnl(),true),pv=Pz.qty?openPnl():dayPnl();
   g.textAlign="right";g.fillStyle=pnlHid()?t.tx:(pv>=0?t.gain:t.loss);g.font="700 20px -apple-system,sans-serif";g.fillText(pt,W-12,25)}
+/* (09.12.2026) iOS lehnt Bild-in-Bild für einen Canvas-Stream ab („video element does not support PiP“). Darum: Canvas laufend mit MediaRecorder
+   als echtes Video aufnehmen und über (Managed)MediaSource abspielen – das ist für iOS ein normales Video. Ca. 1–2 s Verzögerung. */
+function miniPipe(v,st){try{var MS=window.ManagedMediaSource||window.MediaSource;if(!MS||!window.MediaRecorder)return false;
+  function rOk(t){try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}function mOk(t){try{return MS.isTypeSupported(t)}catch(e){return false}}
+  var PAIRS=[["video/webm;codecs=vp8",'video/webm; codecs="vp8"'],["video/webm",'video/webm; codecs="vp8"'],["video/mp4;codecs=avc1",'video/mp4; codecs="avc1.42E01E"'],["video/mp4",'video/mp4; codecs="avc1.42E01E"'],["video/mp4","video/mp4"]],recT=null,sbT=null;
+  for(var pi=0;pi<PAIRS.length;pi++)if(rOk(PAIRS[pi][0])&&mOk(PAIRS[pi][1])){recT=PAIRS[pi][0];sbT=PAIRS[pi][1];break}if(!recT)return false;
+  var ms=new MS();try{v.disableRemotePlayback=true}catch(e){}v.src=URL.createObjectURL(ms);MP.pipe={ms:ms};miniMsg("Video wird vorbereitet …");
+  ms.addEventListener("sourceopen",function(){var sb;try{sb=ms.addSourceBuffer(sbT);sb.mode="sequence"}catch(e){miniMsg("Video-Puffer: "+e.message);return}
+    var q=[],busy=false;function pump(){if(busy||!q.length||sb.updating||ms.readyState!=="open")return;busy=true;var b=q.shift();
+      b.arrayBuffer().then(function(ab){try{sb.appendBuffer(ab)}catch(e){busy=false;if(e.name==="QuotaExceededError"){try{var bf=sb.buffered;if(bf.length)sb.remove(bf.start(0),Math.max(bf.start(0)+1,bf.end(bf.length-1)-5))}catch(x){}}q.unshift(b);return}})}
+    sb.addEventListener("updateend",function(){busy=false;try{var bf=sb.buffered;if(bf.length&&bf.end(bf.length-1)-bf.start(0)>40&&!sb.updating){sb.remove(bf.start(0),bf.end(bf.length-1)-15);return}}catch(e){}
+      if(v.readyState>=2&&v.paused)try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+      if(!MP.ready&&v.readyState>=1){MP.ready=true;miniMsg("Bereit – jetzt „Mini-Player jetzt starten“ tippen")}pump()});
+    var rec;try{rec=new MediaRecorder(st,{mimeType:recT,videoBitsPerSecond:700000})}catch(e){try{rec=new MediaRecorder(st)}catch(x){miniMsg("Aufnahme: "+x.message);return}}
+    rec.ondataavailable=function(e){if(e.data&&e.data.size){q.push(e.data);pump()}};rec.onerror=function(e){miniMsg("Aufnahme-Fehler: "+(e.error&&e.error.message||""))};
+    try{rec.start(1000)}catch(e){miniMsg("Aufnahme: "+e.message);return}MP.pipe.rec=rec;
+    clearInterval(MP.live);MP.live=setInterval(function(){try{var bf=v.buffered;if(bf.length){var end=bf.end(bf.length-1);if(end-v.currentTime>3)v.currentTime=end-.8}}catch(e){}},2000)});
+  return true}catch(e){return false}}
 function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElement)document.exitPictureInPicture()}catch(e){}try{MP.v.webkitSetPresentationMode&&MP.v.webkitPresentationMode==="picture-in-picture"&&MP.v.webkitSetPresentationMode("inline")}catch(e){}}clearInterval(MP.iv);MP.iv=null;return}
   if(!MP.cv){MP.cv=document.createElement("canvas");MP.cv.width=640;MP.cv.height=360;MP.g=MP.cv.getContext("2d")}
   if(!MP.v){var v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("autopictureinpicture","");try{v.autoPictureInPicture=true}catch(e){}
     v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";document.body.appendChild(v);MP.v=v;miniDraw();
-    try{v.srcObject=MP.cv.captureStream(4)}catch(e){toast("Mini-Player: dieses Gerät kann kein Bild-in-Bild aus der Seite");S.mini=false;saveS();return}
+    var cst=null;try{cst=MP.cv.captureStream(5)}catch(e){toast("Mini-Player: dieses Gerät kann kein Bild-in-Bild aus der Seite");S.mini=false;saveS();return}if(!miniPipe(v,cst))v.srcObject=cst;
     v.addEventListener("enterpictureinpicture",function(){MP.on=true;miniMsg("Mini-Player läuft")});v.addEventListener("leavepictureinpicture",function(){MP.on=false;miniMsg("Mini-Player beendet")});
     v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture";miniMsg(MP.on?"Mini-Player läuft":"Mini-Player beendet ("+v.webkitPresentationMode+")")})}
   try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
@@ -2391,7 +2409,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #40</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #41</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
