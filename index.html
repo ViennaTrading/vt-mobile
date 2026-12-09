@@ -647,12 +647,17 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
   /* ist die Seite doch vergrößert, darf man sie mit zwei Fingern wieder verkleinern (sonst säße man fest) */
   function stop(e){if(zoomed()&&(e.type!=="gesturechange"||e.scale<1))return;e.preventDefault()}["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,stop,{passive:false})});
   document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1&&!zoomed()){var t=e.target;if(!(t&&t.tagName==="CANVAS"))e.preventDefault()}},{passive:false});
-  function unzoom(){var vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;var m=document.getElementById("vpmeta");if(!m)return;var c=m.getAttribute("content");m.setAttribute("content","width=device-width,initial-scale=1.0001,maximum-scale=1.0001,user-scalable=no,viewport-fit=cover");setTimeout(function(){m.setAttribute("content",c);window.scrollTo(0,0);document.body.scrollTop=0;setTimeout(function(){if(zoomed())toast("Seite vergrößert – mit zwei Fingern zusammenziehen")},400)},80)}
+  function unzoom(){var vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;var m=document.getElementById("vpmeta");if(!m)return;var c=m.getAttribute("content");m.setAttribute("content","width=device-width,initial-scale=1.0001,maximum-scale=1.0001,user-scalable=no,viewport-fit=cover");setTimeout(function(){m.setAttribute("content",c);window.scrollTo(0,0);document.body.scrollTop=0;setTimeout(zoomBtn,700)},80)}
+  /* klappt das Zurücksetzen nicht (iOS lässt es nicht immer zu): Knopf oben, der die Seite neu lädt (Zoom weg, Kurse kommen neu) */
+  function zoomBtn(){var b=document.getElementById("zoomBar");if(!zoomed()){if(b)b.remove();return}
+    if(!b){b=document.createElement("button");b.id="zoomBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:201;background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
+      b.textContent="Ansicht vergrößert – tippen zum Zurücksetzen";b.onclick=function(){location.replace(location.pathname+"?z="+Date.now())};document.body.appendChild(b)}}
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){if(!zoomed()){var b=document.getElementById("zoomBar");if(b)b.remove()}});
   if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){clearTimeout(unzoom.t);unzoom.t=setTimeout(unzoom,350)});
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #55");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #56");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2206,13 +2211,13 @@ window.addEventListener("resize",draw);
 if(window.ResizeObserver)new ResizeObserver(draw).observe($("pages"));
 
 /* ---------- Start ---------- */
-function setMarket(k){
+function setMarket(k,keep){
   var m=MK[k];SIMK=k;setMktGlobals(k);FEE=m.fee;
   R=mulberry(m.seed*7919+20261209);
   bid=P0;ask=P0+1;t=0;samples=[];trades=[];TRK.t=-1;walls=[];
   heatT0=Math.floor(Date.now()/900000)*900000;resetHeat();
   if(!CHS.length)initCharts();
-  CHS.forEach(function(ch){if(ch.mkt===k||!ch.candles.length){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
+  if(!keep)CHS.forEach(function(ch){if(ch.mkt===k||!ch.candles.length){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
   orders=[];Pz={qty:0,avg:0};CPF={};cpEv.length=0;ui.sl=m.sl;ui.tp=m.tp;ui.px=bid;ui.type="mkt";ui.armed=null;
   $("mkSel").value=k;updLab();
   $("pxb1").dataset.pxd=-m.big;$("pxb1").textContent="−"+m.big;$("pxb2").dataset.pxd=m.big;$("pxb2").textContent="+"+m.big;
@@ -2231,7 +2236,7 @@ function chLabel(ch){return MK[ch.mkt].n+" · "+(ch.type==="tpo"?"TPO":ch.tf)}
 function renderTF(){
   var ch=activeChart(),h='<div class="sub" style="margin-bottom:2px">Chart-Typ</div><div class="tfg"><button class="chip'+(ch.type==="candle"?' sel':'')+'" data-ty="candle">Kerzen / Footprint</button><button class="chip'+(ch.type==="tpo"?' sel':'')+'" data-ty="tpo">TPO + Volumenprofil</button></div>';
   h+='<div class="sub" style="margin:10px 0 2px">Markt dieses Charts</div><div class="tfg">'+Object.keys(MK).map(function(k){return '<button class="chip'+(k===ch.mkt?' sel':'')+'" data-mk="'+k+'">'+MK[k].n+'</button>'}).join("")+'</div>';
-  if(ch.mkt!==SIMK)h+='<div class="sub" style="margin-top:4px">Nur Ansicht – gehandelt wird '+MK[SIMK].n+' (Kopfzeile)</div>';
+  h+='<div class="sub" style="margin-top:4px">Gehandelt wird der Markt des aktiven Charts (Kopfzeile)</div>';
   if(ch.type==="tpo"){h+='<div class="sub" style="margin:10px 0 2px">Tage im Chart</div><div class="tfg">'+[5,10,30,90,180,365].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+'</button>'}).join("")+'</div>'+tpoUI()+'<div class="sub" style="margin-top:8px">'+ch.candles.length+' Tage geladen · Doppeltipp auf einen Tag = Split (beliebig viele Tage, nochmal tippen = zusammen)</div>'}
   else{h+='<div class="sub" style="margin:10px 0 2px">Zeitrahmen</div><div class="tfg">'+TFS.map(function(t){return '<button class="chip'+(t[0]===ch.tf?' sel':'')+'" data-tf="'+t[0]+'">'+t[0]+'</button>'}).join("")+'</div>';
     h+='<div class="sub" style="margin:10px 0 2px">Verlauf laden</div><div class="tfg">'+[1,3,5,10,30,90,365].map(function(d){return '<button class="chip'+(d===ch.days?' sel':'')+'" data-dy="'+d+'">'+d+(d===1?' Tag':' Tage')+'</button>'}).join("")+'<button class="chip" data-more="1">+ mehr laden</button></div>';
@@ -2244,7 +2249,10 @@ function paneOf(ch){return PANES.filter(function(p){return p.chart===ch&&p.i<nPa
 function reloadChart(ch){
   loadChart(ch);paneOf(ch).forEach(function(pn){withChart(ch,pn,resetChart)});
   updLab();renderTF();saveS();draw()}
-function updLab(){var ch=activeChart();if(ch)bindInd(ch);if(ch)$("cLab").textContent=chLabel(ch)+" ▾";renderTabs()}
+/* (09.12.2026, Chris: „links oben steht Nasdaq, obwohl der ES geladen ist") Kopfzeile = Handelsmarkt folgt dem aktiven Chart */
+function followMkt(){var ac=activeChart();if(!ac||ac.mkt===SIMK||!MK[ac.mkt])return;if(!LIVEM&&(Pz.qty||orders.length))return;
+  var had=LIVEM&&Pz.qty?SIMK:null;setMarket(ac.mkt,true);saveS();toast("Handelsmarkt: "+MK[SIMK].n+(had?" – offene "+had+"-Position bleibt bei Rithmic (Stop/Ziel laufen weiter)":""))}
+function updLab(){var ch=activeChart();if(ch)bindInd(ch);if(ch&&ch.mkt!==SIMK){clearTimeout(updLab.t);updLab.t=setTimeout(followMkt,0)}if(ch)$("cLab").textContent=chLabel(ch)+" ▾";renderTabs()}
 var LAYI={"1":UI("lay1",15),v:UI("layv",15),h:UI("layh",15),"3":UI("lay3",15),"4":UI("lay4",15)},LAYNEXT={"1":"v",v:"h",h:"3","3":"4","4":"1"};
 function renderTabs(){
   var act=activeChart(),np=nPanes(),vis=PANES.slice(0,np).map(function(p){return p.chart}),h='';
@@ -2524,7 +2532,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #55</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #56</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
