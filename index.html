@@ -383,7 +383,10 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a
 var R=mulberry(20261209);
 function randn(){return Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2831853*R())}
 function fp(t){return (t*TICK).toLocaleString("de-DE",{minimumFractionDigits:DEC,maximumFractionDigits:DEC})}
-function fd(v,sign){var s=Math.round(v);var o=Math.abs(s).toLocaleString("de-DE")+CUR;return (s<0?"− ":(sign&&s>0?"+ ":""))+o}
+/* Auge (09.12.2026, Chris): verdeckt auch jede P&L (Beträge mit Vorzeichen) und den Kontostand */
+function pnlHid(){return typeof S!=="undefined"&&S&&S.hideAcct}
+function fd(v,sign){if(sign&&pnlHid())return "*****"+CUR;return fdRaw(v,sign)}
+function fdRaw(v,sign){var s=Math.round(v);var o=Math.abs(s).toLocaleString("de-DE")+CUR;return (s<0?"− ":(sign&&s>0?"+ ":""))+o}
 function $(id){return document.getElementById(id)}
 var SCHEMES={
  red:{name:"Vienna Red",bg:"#0b0b10",panel:"#121218",panel2:"#1a1a22",bd:"#24242e",tx:"#e8e8ee",mu:"#8c8c9a",cbg:"#0d0d13",grid:"#1b1b24",
@@ -464,6 +467,10 @@ function hscale(){return csStops(heat.cs==="theme"?"bluered":heat.cs)}
 function sbSync(){var sb=document.querySelector(".scalebar");if(sb&&heat.cs==="split"){sb.style.background="linear-gradient(90deg,rgb("+csStops("split","b")[2][1].join(",")+"),rgb("+csStops("split","b")[0][1].join(",")+") 49%,rgb("+csStops("split","a")[0][1].join(",")+") 51%,rgb("+csStops("split","a")[2][1].join(",")+"))";return}if(sb)sb.style.background="linear-gradient(90deg,"+hscale().map(function(p){return "rgb("+p[1].join(",")+") "+Math.round(p[0]*100)+"%"}).join(",")+")"}
 
 /* ---------- Marktmodell ---------- */
+/* (09.12.2026, Chris: Bubbles so lange wie aufgezeichnet wird) Trades je Zeitschritt, Preis und Seite zusammengefasst und so lange gehalten wie die Limits (samples) */
+var TRK={t:-1,m:{}};
+function tradeAdd(tt,p,sz,sd){if(TRK.t!==tt){TRK.t=tt;TRK.m={}}var k=p+"|"+sd,e=TRK.m[k];if(e){e.sz+=sz;return}e={t:tt,p:p,sz:sz,s:sd};TRK.m[k]=e;trades.push(e);
+  if(trades.length>2000&&samples.length&&trades[0].t<samples[0].t-1){var i=0,m0=samples[0].t-1;while(i<trades.length&&trades[i].t<m0)i++;trades.splice(0,i)}if(trades.length>200000)trades.splice(0,20000)}
 var bid=P0,ask=P0+1,t=0,samples=[],trades=[],walls=[],candles=[],cur=null,bidSz=20,askSz=20;
 function hash(a,b){var h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}
 var TFS=[["1s",1],["5s",5],["15s",15],["30s",30],["1m",60],["2m",120],["3m",180],["5m",300],["15m",900],["30m",1800],["1h",3600],["2h",7200],["4h",14400],["1D",86400],["1W",604800]];
@@ -598,7 +605,7 @@ function step(){
     var side=dm>0?"B":dm<0?"S":(R()<.5?"B":"S");if(R()<.18)side=side==="B"?"S":"B";
     var sz=Math.max(1,Math.round(Math.exp(randn()*.9+1.4)));if(R()<.03)sz+=30+Math.floor(R()*50);
     var px=side==="B"?ask:bid;
-    trades.push({t:t,p:px,sz:sz,s:side});if(trades.length>4200)trades.splice(0,600);
+    tradeAdd(t,px,sz,side);
     CHS.forEach(function(ch){if(ch.mkt===SIMK)liveTrade(ch,px,side,sz)});
   }
   CHS.forEach(function(ch){if(ch.mkt===SIMK)liveBar(ch,ask,bid,bid)});
@@ -793,7 +800,7 @@ function mirrorLive(){var a=rAcct(),r=RITH.rootOf(SIMK),st=RITH.state(),p=RITH.p
     return{id:"r"+o.id,rid:o.id,k:ex==="SL"?"stop":ex==="TP"?"tgt":o.type==="Stop"?"stp":"lmt",side:side,qty:o.qty,p:Math.round(o.price/TICK),br:!!ex}});
   LIVEPNL=st.balances[a]||null}
 function liveTick(){var q=liveQ(SIMK),on=!!q;
-  if(on!==LIVEM){LIVEM=on;samples.length=0;trades.length=0;walls=[];orders=[];Pz.qty=0;Pz.avg=0;realized=0;fees=0;LIVEPNL=null;ui.armed=null}
+  if(on!==LIVEM){LIVEM=on;samples.length=0;trades.length=0;TRK.t=-1;walls=[];orders=[];Pz.qty=0;Pz.avg=0;realized=0;fees=0;LIVEPNL=null;ui.armed=null}
   CHS.forEach(function(ch){if(!!liveQ(ch.mkt)!==!!ch.live){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
   if(!LIVEM)return false;
   t++;bid=Math.round((q.bid||q.last)/TICK);ask=Math.round((q.ask||q.last)/TICK);if(ask<=bid)ask=bid+1;bidSz=q.bs||0;askSz=q.as||0;
@@ -845,7 +852,7 @@ function rithTrade(root,m){var _st=RITH.state(),_k=root+"|"+(_st&&_st.info&&_st.
     if(!c||t0>c.t){c={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles.push(c);ch.cur=c;ch.baseT=t0;
       PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=ch.candles.length-1.5)pn.V.vEnd=ch.candles.length})}
     if(px>c.h)c.h=px;if(px<c.l)c.l=px;c.c=px;c.vol=(c.vol||0)+sz;if(side){var f=c.fp[px]||(c.fp[px]=[0,0]);f[side==="B"?1:0]+=sz}ch.px=px});
-  if(LIVEM&&liveBase(SIMK)===root&&side){trades.push({t:t,p:Math.round(px0/TICK),sz:sz,s:side});if(trades.length>4200)trades.splice(0,600)}}
+  if(LIVEM&&liveBase(SIMK)===root&&side){tradeAdd(t,Math.round(px0/TICK),sz,side)}}
 /* (09.12.2026, Chris) Kerzen-Speicher wie die Station (data/feedbars): Rithmic-Kerzen bleiben am Handy (IndexedDB) und
    erscheinen ohne Anmeldung als „Rithmic-Verlauf · Stand … · nicht live“. Nach der Anmeldung lädt der Chart wieder von Rithmic. */
 var KS=(function(){var dbp=null;function db(){if(!dbp)dbp=new Promise(function(res,rej){try{var r=indexedDB.open("vtm-kerzen",1);r.onupgradeneeded=function(){r.result.createObjectStore("k")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return dbp}
@@ -1069,7 +1076,7 @@ function renderAcc(){
   '<div class="kpi" style="grid-column:span 2"><div class="l">Gesamt-P&amp;L heute · '+(ka.length?ka.length+' Konto'+(ka.length===1?'':'en'):'keine Konten')+'</div><div class="v '+(tot<0?"neg":"pos")+'">'+(ka.length?fd(tot,true):"–")+'</div>'+
   (ka.length>1?'<div class="accl">'+ka.map(function(k){var v=BA[k].dayPnl;return '<span><i>'+k.replace(/</g,"&lt;")+'</i><b class="'+(v<0?"neg":"pos")+'">'+fd(v,true)+'</b></span>'}).join("")+'</div>':'')+'</div>'+
   '<div class="kpi"><div class="l">Tages-P&amp;L'+(rAcct()?' · '+rAcct().replace(/</g,"&lt;"):'')+'</div><div class="v '+(B&&B.dayPnl<0?"neg":"pos")+'">'+fx(B&&B.dayPnl,true)+'</div></div>'+
-  '<div class="kpi"><div class="l">Kontostand</div><div class="v">'+fx(B&&B.balance)+'</div></div>'+
+  '<div class="kpi"><div class="l">Kontostand</div><div class="v">'+(pnlHid()?"*****"+CUR:fx(B&&B.balance))+'</div></div>'+
   '<div class="kpi"><div class="l">Position '+MKT.n+'</div><div class="v">'+(LIVEM?(Pz.qty?(Pz.qty>0?"Long ":"Short ")+Math.abs(Pz.qty):"Flat"):"–")+'</div></div>'+
   '<div class="kpi"><div class="l">Offener G/V</div><div class="v">'+fx(B&&B.openPnl!=null?B.openPnl:(LIVEM?openPnl():null),true)+'</div></div>'+
   '<div class="kpi" style="grid-column:span 2"><div class="l">Positionen schließen bis 22:15 Uhr (15:15 Chicago)</div><div class="v">'+cd+'</div></div></div>'+
@@ -1158,7 +1165,7 @@ function drawFills(g,pw,ph,xi,yt,n,bw,tsm,bt0){
   })}
 function posLines(g,V,x0,x1,yf){
   var a=[],q=Math.abs(Pz.qty);
-  if(Pz.qty)a.push({p:Pz.avg,c:"#d4a514",tc:openPnl()>=0?th().gain:th().loss,t:(Pz.qty>0?"L ":"S ")+q+(S.pnlMode==="usd"?"  "+fd(openPnl(),true):S.pnlMode==="ticks"?"  "+pnlTicks():""),d:[],w:2.6});
+  if(Pz.qty)a.push({p:Pz.avg,c:"#d4a514",tc:openPnl()>=0?th().gain:th().loss,t:(Pz.qty>0?"L ":"S ")+q+(S.pnlMode==="usd"?"  "+fd(openPnl(),true):S.pnlMode==="ticks"?"  "+(pnlHid()?"*****":pnlTicks()):""),d:[],w:2.6});
   var sg=Math.sign(Pz.qty),s=brP("stop"),gt=brP("tgt");
   if(s!==null)a.push({p:s,c:th().sell2,t:"Stop  "+fd((s-Pz.avg)*sg*TV*q,true),d:[9,5],w:3.4,k:"stop"});
   if(gt!==null)a.push({p:gt,c:th().buy2,t:"Target  "+fd((gt-Pz.avg)*sg*TV*q,true),d:[9,5],w:3.4,k:"tgt"});
@@ -1611,7 +1618,7 @@ function drawHeat(){
     var bmn=Math.max(1,heat.bmin),bmx=Math.max(bmn,heat.bmax);
     var sel=[];
     ga.sort(function(a,b){return b.sz-a.sz});
-    for(var gi=0;gi<ga.length&&sel.length<(heat.bagg?36:400);gi++){
+    for(var gi=0;gi<ga.length&&sel.length<(heat.bagg?Math.max(60,Math.round(pw*ph/1800)):400);gi++){
       var e0=ga[gi];if(e0.sz<thr)continue;
       e0.x=xc(e0.t);e0.y=yc(e0.p);e0.r=bmn+(bmx-bmn)*Math.sqrt(e0.sz/mxs);
       if(e0.x<-e0.r||e0.x>pw+e0.r||e0.y<-e0.r||e0.y>ph+e0.r)continue;
@@ -1751,7 +1758,7 @@ function setH(d,i,t,p){p=Math.round(p);var P=d.pts;
   else if(d.type==="rr"){if(i===0){P[0].t=t;P[0].p=p;var tp=P[1].p,sl=P[2].p}else if(i===1){P[1].t=t;P[1].p=p}else P[2].p=p;rrFix(d)}
   else P[i]={t:t,p:p}}
 function lbl(g,txt,x,y,col,al){g.font="bold 10px -apple-system,sans-serif";g.textAlign=al||"left";g.textBaseline="middle";g.fillStyle=col;g.fillText(txt,x,y)}
-function money(tk){return fd(tk*TV*(ui.qty||1),true)}
+function money(tk){return fdRaw(tk*TV*(ui.qty||1),true)}
 function tkT(v){return (v>0?"+":v<0?"−":"")+Math.abs(v)+" T"}
 function drawDrawings(g,pw,ph,ps,bw){
   var list=S.dHide?[]:dl(),c=th();V0.dgeo=[];
@@ -1994,7 +2001,7 @@ if(window.ResizeObserver)new ResizeObserver(draw).observe($("pages"));
 function setMarket(k){
   var m=MK[k];SIMK=k;setMktGlobals(k);FEE=m.fee;
   R=mulberry(m.seed*7919+20261209);
-  bid=P0;ask=P0+1;t=0;samples=[];trades=[];walls=[];
+  bid=P0;ask=P0+1;t=0;samples=[];trades=[];TRK.t=-1;walls=[];
   heatT0=Math.floor(Date.now()/900000)*900000;resetHeat();
   if(!CHS.length)initCharts();
   CHS.forEach(function(ch){if(ch.mkt===k||!ch.candles.length){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
@@ -2281,7 +2288,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #27</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #28</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
