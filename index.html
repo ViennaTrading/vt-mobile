@@ -1096,7 +1096,7 @@ function renderAcc(){
   /* Gesamt-P&L aller Konten (09.12.2026, Chris): Summe der Tages-P&L, die Rithmic je Konto meldet */
   var stA=RITH.state(),BA=stA&&stA.state==="connected"?stA.balances||{}:{},ka=Object.keys(BA).filter(function(k){return BA[k]&&BA[k].dayPnl!=null&&isFinite(BA[k].dayPnl)}).sort(),tot=ka.reduce(function(s,k){return s+BA[k].dayPnl},0);
   var h='<div class="kpis">'+
-  '<div class="kpi" style="grid-column:span 2"><div class="l">Gesamt-P&amp;L heute · '+(ka.length?ka.length+' Konto'+(ka.length===1?'':'en'):'keine Konten')+'</div><div class="v '+(tot<0?"neg":"pos")+'">'+(ka.length?fd(tot,true):"–")+'</div>'+
+  '<div class="kpi" style="grid-column:span 2"><div class="l">Gesamt-P&amp;L heute · '+(ka.length?ka.length+(ka.length===1?' Konto':' Konten'):'keine Konten')+'</div><div class="v '+(tot<0?"neg":"pos")+'">'+(ka.length?fd(tot,true):"–")+'</div>'+
   (ka.length>1?'<div class="accl">'+ka.map(function(k){var v=BA[k].dayPnl;return '<span><i>'+k.replace(/</g,"&lt;")+'</i><b class="'+(v<0?"neg":"pos")+'">'+fd(v,true)+'</b></span>'}).join("")+'</div>':'')+'</div>'+
   '<div class="kpi"><div class="l">Tages-P&amp;L'+(rAcct()?' · '+rAcct().replace(/</g,"&lt;"):'')+'</div><div class="v '+(B&&B.dayPnl<0?"neg":"pos")+'">'+fx(B&&B.dayPnl,true)+'</div></div>'+
   '<div class="kpi"><div class="l">Kontostand</div><div class="v">'+(pnlHid()?"*****"+CUR:fx(B&&B.balance))+'</div></div>'+
@@ -2328,7 +2328,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div><div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #30</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #31</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
