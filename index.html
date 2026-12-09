@@ -17,6 +17,8 @@
 :root{--bg:#0b0b10;--panel:#121218;--panel2:#1a1a22;--bd:#24242e;--tx:#e8e8ee;--mu:#8c8c9a;--red:#be312d;--red2:#d65652;--blue:#3a6ea5;--blue2:#5089c4;--gold:#d4a514;--up:#e4e4ec;--accent:#be312d;--accent2:#d65652;--buy:#3a6ea5;--buy2:#5089c4;--sell:#be312d;--sell2:#d65652;--gain:#35c47c;--loss:#e0605c;--cbg:#0d0d13;--bubB:228,228,236;--bubS:190,49,45}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* (09.12.2026) Zoom-Auslöser: im Querformat vergrößert iOS sonst die Schrift, und Felder unter 16 px zoomen beim Antippen – auch breiter als 519 px */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
 html,body{margin:0;height:100%;background:#050507;color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 /* Handy (09.12.2026): App füllt den ganzen Bildschirm bis unter Statusleiste und Home-Balken, das Dokument scrollt nie */
 @media (max-width:519px){input,select,textarea{font-size:16px!important}html,body,*{touch-action:manipulation}canvas{touch-action:none}html,body{background:var(--bg);overflow:hidden;position:fixed;inset:0;width:100%}#app{position:fixed!important;inset:0;height:auto!important;max-width:none!important;margin:0!important}}
@@ -643,6 +645,16 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
 /* Seiten-Zoom sperren (09.12.2026, Chris): Safari zoomt trotz maximum-scale per Zwei-Finger-Geste oder Doppeltipp in die Seite.
    Gesten-Ereignisse von Safari abfangen (die Charts arbeiten mit Pointer-Ereignissen und bleiben zoombar), Doppeltipp-Zoom und Zwei-Finger-Bewegung außerhalb der Charts unterbinden,
    und falls die Seite doch vergrößert ist, auf 1 zurücksetzen. */
+/* Zoom-Protokoll: letzte Berührung/Fokus vor einer Vergrößerung, Ausrichtung, Fenstermaße */
+var ZL={t:null,tm:0,f:null,sc:1};
+function zDesc(el){if(!el||!el.tagName)return "?";var d=el.tagName.toLowerCase();if(el.id)d+="#"+el.id;else if(el.className&&typeof el.className==="string")d+="."+el.className.split(" ")[0];var tx=(el.textContent||"").trim().slice(0,14);return d+(tx?" „"+tx+"“":"")}
+document.addEventListener("touchstart",function(e){ZL.t=zDesc(e.target)+(e.touches.length>1?" ("+e.touches.length+" Finger)":"");ZL.tm=Date.now()},{capture:true,passive:true});
+document.addEventListener("focusin",function(e){ZL.f=zDesc(e.target)},true);
+function zoomLogTxt(){try{return JSON.parse(localStorage.getItem("vtm_zoomlog")||"[]").slice(-6).reverse().join(" · ")}catch(e){return ""}}
+if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){var vv=window.visualViewport,sc=Math.round(vv.scale*100)/100;if(Math.abs(sc-ZL.sc)<.02)return;var prev=ZL.sc;ZL.sc=sc;
+  var d=new Date(),hm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2),o=(screen.orientation&&screen.orientation.type||"").replace("-primary","").replace("-secondary","");
+  var line=hm+" "+prev+"→"+sc+" "+o+" "+innerWidth+"×"+innerHeight+(ZL.t?" Tipp "+ZL.t+" vor "+((Date.now()-ZL.tm)/1000).toFixed(1)+"s":"")+(ZL.f?" Fokus "+ZL.f:"")+(document.activeElement&&document.activeElement!==document.body?" aktiv "+zDesc(document.activeElement):"");
+  try{var L=JSON.parse(localStorage.getItem("vtm_zoomlog")||"[]");L.push(line);localStorage.setItem("vtm_zoomlog",JSON.stringify(L.slice(-30)))}catch(e){}});
 (function(){function zoomed(){var vv=window.visualViewport;return !!(vv&&vv.scale>1.02)}
   /* ist die Seite doch vergrößert, darf man sie mit zwei Fingern wieder verkleinern (sonst säße man fest) */
   function stop(e){if(zoomed()&&(e.type!=="gesturechange"||e.scale<1))return;e.preventDefault()}["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,stop,{passive:false})});
@@ -657,7 +669,7 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #56");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #57");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2532,7 +2544,8 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #56</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #57</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
