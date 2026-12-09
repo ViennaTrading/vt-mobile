@@ -114,6 +114,7 @@ input[type=range]{width:100%;accent-color:var(--buy2);touch-action:none;margin:4
 .sb{overflow-y:auto;padding:12px;flex:1}
 .srow{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}
 .srow:first-of-type{border-top:0}
+#cwH .dui{top:44px;max-height:calc(100% - 56px)}#cwH #dall{top:44px;max-height:calc(100% - 56px)}#cwH #dsel{top:auto;bottom:26px;right:82px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 140px)}
 .dui{position:absolute;left:6px;top:6px;max-height:calc(100% - 12px);overflow-y:auto;touch-action:pan-y;scrollbar-width:none;z-index:5;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .dui .db{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(20,20,26,.82);border:1px solid var(--bd);border-radius:9px;color:var(--tx)}
 .dui .db.on{background:var(--buy);color:#fff}.dui .db svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -121,7 +122,7 @@ input[type=range]{width:100%;accent-color:var(--buy2);touch-action:none;margin:4
 #dall.open{display:block}.drow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;font-size:14px}.drow.on{background:var(--panel2)}
 .drow svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .drow .nm{flex:1}.drow .star{width:28px;height:28px;padding:0;background:none;font-size:18px;color:var(--mu)}.drow .star.f{color:#f2c14e}
-#dsel{position:absolute;right:66px;top:6px;z-index:5;display:none;gap:4px}#dsel.open{display:flex}
+#dsel{position:absolute;right:66px;top:6px;z-index:5;display:none;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 120px)}#dsel button{white-space:nowrap}#dsel.open{display:flex}
 #dsel button{height:34px;min-width:34px;padding:0 10px;background:rgba(20,20,26,.9);border:1px solid var(--bd);border-radius:9px;color:var(--tx);font-size:13px}
 #lpm{position:absolute;z-index:8;display:none;width:236px;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #lpm.open{display:block}#lpm .lh{padding:6px 8px;font-size:13px;color:var(--mu)}#lpm .lh b{color:var(--tx);font-size:15px}
@@ -177,7 +178,7 @@ header{padding:4px 10px 0}
   </section>
   <section class="page" id="p1">
     <button id="hRes" style="display:none"></button>
-    <div class="cwrap"><canvas id="cv1"></canvas><button class="chip" id="hsBtn" style="position:absolute;left:6px;top:6px;z-index:5;background:rgba(26,26,34,.85)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-3px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round"><path d="M4.5 8h9M17.5 8h2M4.5 16h3M11.5 16h8"/><circle cx="15.5" cy="8" r="2"/><circle cx="9.5" cy="16" r="2"/></svg> Heatmap</button><button class="jmp" id="jump1" aria-label="Zur aktuellen Zeit">»</button></div>
+    <div class="cwrap" id="cwH"><canvas id="cv1"></canvas><button class="chip" id="hsBtn" style="position:absolute;left:6px;top:6px;z-index:5;background:rgba(26,26,34,.85)"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-3px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round"><path d="M4.5 8h9M17.5 8h2M4.5 16h3M11.5 16h8"/><circle cx="15.5" cy="8" r="2"/><circle cx="9.5" cy="16" r="2"/></svg> Heatmap</button><button class="jmp" id="jump1" aria-label="Zur aktuellen Zeit">»</button></div>
     <div id="hset">
       <div class="seg" id="hpre"><button data-pr="low">Wenig</button><button data-pr="mid">Mittel</button><button data-pr="high">Viel</button></div>
       <div class="hrow"><span>Lowercut (schwächste ausblenden)</span><b id="v_low"></b></div><input type="range" id="s_low" min="0" max="90" step="1">
@@ -621,7 +622,7 @@ function step(){
   CHS.forEach(function(ch){if(ch.mkt===SIMK)liveBar(ch,ask,bid,bid)});
   if(R()<.3)spawnWall();
   walls=walls.filter(function(w){return w.e>=t-NS});
-  var s={t:t,bid:bid,ask:ask,bs:bidSz,as:askSz};
+  var s={t:t,ms:Date.now(),bid:bid,ask:ask,bs:bidSz,as:askSz};
   var L=[];
   for(var tk=bid-60;tk<=ask+60;tk++){
     var v=tk===bid?bidSz*5:tk===ask?askSz*5:sizeAt(s,tk);if(v>0){L.push(tk,v)}
@@ -651,7 +652,7 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #54");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #55");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -836,7 +837,7 @@ function liveTick(){var q=liveQ(SIMK),on=!!q;
   CHS.forEach(function(ch){if(!!liveQ(ch.mkt)!==!!ch.live){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
   if(!LIVEM)return false;
   t++;bid=Math.round((q.bid||q.last)/TICK);ask=Math.round((q.ask||q.last)/TICK);if(ask<=bid)ask=bid+1;bidSz=q.bs||0;askSz=q.as||0;
-  var s={t:t,bid:bid,ask:ask,bs:bidSz,as:askSz},L=[],bk=q.book;
+  var s={t:t,ms:Date.now(),bid:bid,ask:ask,bs:bidSz,as:askSz},L=[],bk=q.book;
   /* (09.12.2026, Chris) Orderflow-Heatmap mit allen Limits aus dem Rithmic-Orderbuch (± 80 Ticks), nicht nur bestes Bid/Ask */
   if(bk&&!bk.inSet&&(bk.b.size||bk.a.size)){var mid0=Math.round(q.last/TICK)||bid;bk.b.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)});bk.a.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)})}
   else{if(bidSz)L.push(bid,bidSz*5);if(askSz)L.push(ask,askSz*5)}s.liq=Float32Array.from(L);
@@ -1728,6 +1729,11 @@ function drawHeat(){
   if(V1.auto){var pad=Math.max(5,(hi-lo)*.1);V1.ps=ph/(hi-lo+1+2*pad);V1.cy=(hi+lo+1)/2}
   var rh=V1.ps,cy=V1.cy;
   function yp(p){return ph/2-(p-cy)*rh}
+  /* (09.12.2026, Chris) Zeichnungen auch in der Heatmap: dieselben wie im Chart (Zeit in ms, Preis in Ticks), umgerechnet über die Uhrzeit jeder Probe */
+  var nS=samples.length,msAvg=nS>1&&last.ms&&first.ms?Math.max(20,(last.ms-first.ms)/Math.max(1,last.t-first.t)):250;
+  function t2ms(tt){var k=Math.floor(tt-first.t);if(k<0)return (first.ms||Date.now())+(tt-first.t)*msAvg;if(k>=nS-1)return (last.ms||Date.now())+(tt-last.t)*msAvg;var a=samples[k],b=samples[k+1];return a.ms+(b.ms-a.ms)*(tt-a.t)}
+  function ms2t(m){if(!last.ms)return last.t;if(m>=last.ms)return last.t+(m-last.ms)/msAvg;if(m<=first.ms)return first.t-(first.ms-m)/msAvg;var lo2=0,hi2=nS-1;while(hi2-lo2>1){var md=(lo2+hi2)>>1;if(samples[md].ms<=m)lo2=md;else hi2=md}var a=samples[lo2],b=samples[hi2];return a.t+(b.ms>a.ms?(m-a.ms)/(b.ms-a.ms):0)}
+  V1.p2y=function(pp){return yp(pp+.5)};V1.t2x=function(m){return xc(ms2t(m))};V1.x2tm=function(x){return t2ms(endV+.5-(pw-(heat.rm||0)-x)/cw)};V1.bw=cw;V1.xR=pw;
   function yc(tk){return yp(tk+.5)}
   V1.y2t=function(y){return cy-(y-ph/2)/rh-.5};
   var pTop=cy+ph/2/rh,pBot=cy-ph/2/rh;
@@ -1817,6 +1823,7 @@ function drawHeat(){
   g.fillStyle=th().mu;g.font="10px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";
   var SS=[4,12,24,48,120,240,480],stp=SS[SS.length-1];for(var u=0;u<SS.length;u++){if(SS[u]*cw>=60){stp=SS[u];break}}
   for(var tt=Math.ceil(tMin/stp)*stp;tt<=endT;tt+=stp){var xx2=xc(tt);if(xx2<14||xx2>pw-14)continue;g.fillText(clk(heatT0-(last.t-tt)*2500,stp<24),xx2,H-8)}
+  heatDraw(function(){drawDrawings(g,pw,ph,rh,cw)});
   if(live){tag(g,pw+1,yp(last.ask+1)-9,axW-2,fp(last.ask)+"  "+last.as,th().sell);tag(g,pw+1,yp(last.bid)+9,axW-2,fp(last.bid)+"  "+last.bs,th().buy)}
   if(XH.cv===cv1&&XH.x<pw&&XH.y<ph){var htk=Math.floor(cy+(ph/2-XH.y)/rh),htt=Math.round(endV+.5-(pw-(heat.rm||0)-XH.x)/cw);
     xhDraw(g,{pw:pw,ph:ph,axW:axW,y0:yp(htk+1),y1:yp(htk),x0:xc(htt)-cw/2,x1:xc(htt)+cw/2,pl:fp(htk),tl:clk(heatT0-(last.t-htt)*2500,true),ty:H-8})}
@@ -2113,6 +2120,13 @@ var api1={
   drag:function(kind,y){if(LIVEM){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
 };
 for(var _q in api0x)api0[_q]=api0x[_q];
+/* Zeichnen in der Heatmap: läuft im Chart des Handelsmarkts (gleiche Zeichnungen, gleiche Kerzen für CRV/Volumenprofil), nur mit den Koordinaten der Heatmap */
+var HPANE={V:V1,wrap:$("cwH")};
+function heatChart(){var L=CHS.filter(function(c){return c.mkt===SIMK&&c.type!=="tpo"});return L[0]||null}
+function heatDraw(fn){var ch=heatChart();if(!ch||!V1.t2x)return null;return withChart(ch,HPANE,fn)}
+["tool","dstart","dmove","dhit","dend","dtap"].forEach(function(m){api1[m]=function(){var a=arguments;if(m==="tool"){if(!D.tool||!LIVEM)return null;if(!heatChart()){if(Date.now()-(api1._w||0)>4000){api1._w=Date.now();toast("Zum Zeichnen in der Heatmap braucht es einen Chart von "+MK[SIMK].n)}return null}return D.tool}
+  return heatDraw(function(){return api0x[m].apply(null,a)})}});
+function duiHome(){var w=page===1?$("cwH"):$("cwA");["dui","dall","dsel"].forEach(function(id){var el=$(id);if(el.parentElement!==w)w.appendChild(el)})}
 function mkV(){return {vEnd:0,bw:10,fitAll:true,auto:true,cy:0,ps:2,pw:300,ph:300,xR:240,hits:[],y2t:null,baseT:0}}
 PANES=[{i:0,cv:cv0,g:g0,V:V0,wrap:$("cwA"),jump:$("jump0"),chart:null}];
 ["B","C","D"].forEach(function(L,k){var cv=$("cv"+L);PANES.push({i:k+1,cv:cv,g:cv.getContext("2d"),V:mkV(),wrap:$("cw"+L),jump:$("jump"+L),chart:null})});
@@ -2126,7 +2140,7 @@ var pagesEl=$("pages");
 function goto(i){pagesEl.scrollTo({left:i*pagesEl.clientWidth,behavior:"smooth"})}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b)goto(+b.dataset.p)});
 var sc;pagesEl.addEventListener("scroll",function(){clearTimeout(sc);sc=setTimeout(function(){
-  var i=Math.round(pagesEl.scrollLeft/pagesEl.clientWidth);if(i!==page){page=i;if($("hset").classList.contains("open")){$("hset").classList.remove("open");$("hsBtn").classList.remove("sel")}[].forEach.call($("tabs").children,function(b,k){b.classList.toggle("on",k===i)});draw()}},60)});
+  var i=Math.round(pagesEl.scrollLeft/pagesEl.clientWidth);if(i!==page){page=i;duiHome();if($("hset").classList.contains("open")){$("hset").classList.remove("open");$("hsBtn").classList.remove("sel")}[].forEach.call($("tabs").children,function(b,k){b.classList.toggle("on",k===i)});draw()}},60)});
 document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")goto(Math.min(3,page+1));if(e.key==="ArrowLeft")goto(Math.max(0,page-1))});
 function hexOf(rgb){return "#"+String(rgb).split(",").map(function(v){return ("0"+(+v).toString(16)).slice(-2)}).join("")}
 function hsync2(){if(!$("s_bop"))return;$("s_back").value=heat.back||60;$("v_back").textContent=(heat.back||60)+" min";$("s_bop").value=heat.bop||85;$("v_bop").textContent=(heat.bop||85)+" %";$("s_bubB").value=heat.bubB||hexOf(th().bubB);$("s_bubS").value=heat.bubS||hexOf(th().bubS);$("c_bubD").classList.toggle("on",!heat.bubB&&!heat.bubS)}
@@ -2510,7 +2524,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #54</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #55</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
