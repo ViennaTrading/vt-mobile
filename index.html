@@ -956,18 +956,20 @@ function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElemen
   if(!MP.v){var v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("autopictureinpicture","");try{v.autoPictureInPicture=true}catch(e){}
     v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";document.body.appendChild(v);MP.v=v;miniDraw();
     try{v.srcObject=MP.cv.captureStream(4)}catch(e){toast("Mini-Player: dieses Gerät kann kein Bild-in-Bild aus der Seite");S.mini=false;saveS();return}
-    v.addEventListener("enterpictureinpicture",function(){MP.on=true});v.addEventListener("leavepictureinpicture",function(){MP.on=false});
-    v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture"})}
+    v.addEventListener("enterpictureinpicture",function(){MP.on=true;miniMsg("Mini-Player läuft")});v.addEventListener("leavepictureinpicture",function(){MP.on=false;miniMsg("Mini-Player beendet")});
+    v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture";miniMsg(MP.on?"Mini-Player läuft":"Mini-Player beendet ("+v.webkitPresentationMode+")")})}
   try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
   if(!MP.iv)MP.iv=setInterval(function(){if(S.mini)miniDraw()},500)}
-function miniHost(off){var v=MP.v;if(!v)return;var host=document.getElementById("miniHost");
+function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniHost");
   if(host&&!off){v.style.cssText="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;opacity:1;pointer-events:none";host.appendChild(v)}
   else if(v.parentNode!==document.body){v.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";document.body.appendChild(v)}
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function miniMsg(t){MP.msg=t;var e=document.getElementById("miniStat");if(e)e.textContent=t}
 function miniDiag(v,why){var st=window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  var dm="Mini-Player startet nicht"+(why?": "+why:"")+" · Bereit "+v.readyState+" · PiP "+(document.pictureInPictureEnabled?"ja":"nein")+" · Safari-PiP "+(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")?"ja":"nein")+" · "+(st?"Home-Bildschirm":"Browser");miniMsg(dm);
   toast("Mini-Player startet nicht"+(why?": "+why:"")+" · Bereit "+v.readyState+" · PiP "+(document.pictureInPictureEnabled?"ja":"nein")+" · Safari-PiP "+(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")?"ja":"nein")+" · "+(st?"Home-Bildschirm":"Browser"))}
 function miniStart(){if(!S.mini){S.mini=true;saveS();renderSettings()}miniSetup();miniHost();var v=MP.v;if(!v)return;
-  try{v.play()}catch(e){}
+  try{v.play()}catch(e){}miniMsg("Starte …");
   var done=false,chk=function(){setTimeout(function(){if(!MP.on&&!done)miniDiag(v,"")},1800)};
   try{if(v.webkitSupportsPresentationMode&&v.webkitSupportsPresentationMode("picture-in-picture")&&typeof v.webkitSetPresentationMode==="function"){v.webkitSetPresentationMode("picture-in-picture");chk();return}
     if(v.requestPictureInPicture){v.requestPictureInPicture().then(function(){done=true}).catch(function(e){done=true;miniDiag(v,e.message)});chk();return}
@@ -2368,9 +2370,9 @@ function renderSettings(){
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Mini-Player");
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
-  h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
+  h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #37</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #38</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2899,6 +2901,7 @@ $("settings").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.sec){var sk=decodeURIComponent(b.dataset.sec);(S.setOpen||(S.setOpen={}))[sk]=!S.setOpen[sk];saveS();renderSettings();return}
   if(b.id==="setClose"){$("settings").classList.remove("open");miniHost(true);S.setOpen={};S.addOpen=false;saveS();return}
+  if(b.dataset.tg==="minigo"){miniStart();return}
   if(sxHandle(b)){saveS();renderSettings();renderAll();return}
   if(b.dataset.ac){var aid0=b.dataset.ac;if(S.conn[aid0]){lgOut(aid0);toast("Getrennt")}else{openLogin(aid0);return}}
   else if(b.dataset.addtog){S.addOpen=!S.addOpen}
