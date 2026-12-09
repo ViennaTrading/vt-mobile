@@ -299,7 +299,7 @@ header{padding:4px 10px 0}
       @keyframes vtLoad { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
     
 #vtSplash .vs-info{position:relative;font-size:13px;letter-spacing:.06em;color:rgba(244,244,247,.6);margin-top:-6px}
-#vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}.dscale{height:10px;border-radius:6px;margin:10px 0 8px}
+#vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}.dscale{height:10px;border-radius:6px;margin:10px 0 8px}.cwrap.swsrc{outline:2px dashed rgba(255,255,255,.55);outline-offset:-2px;opacity:.75}.cwrap.swtg{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
 #vtSplash .vs-logo{width:min(64vmin,80vw,620px);max-width:100%;flex:none}#vtSplash .vs-logo img{max-width:100%;object-fit:contain;clip-path:circle(46.5% at 50% 49.5%);-webkit-clip-path:circle(46.5% at 50% 49.5%)}#vtSplash .vs-bar{width:min(64vmin,80vw,620px);max-width:100%}#vtSplash .vs-slogan{font-size:clamp(14px,4.4vw,32px);letter-spacing:.16em;max-width:100%;box-sizing:border-box}
 #lgerr{margin-top:8px;font-size:12px;color:var(--loss);min-height:16px}
 </style>
@@ -1137,7 +1137,7 @@ function fit(c,g){var r=c.parentNode.getBoundingClientRect();c.width=Math.max(1,
 var XH={cv:null,x:0,y:0};
 function xhDraw(g,o){var c=th(),hh=o.y1-o.y0,ww=o.x1-o.x0,yc=(o.y0+o.y1)/2,xc=(o.x0+o.x1)/2;g.save();
   g.fillStyle="rgba(255,255,255,.08)";g.strokeStyle="rgba(255,255,255,.6)";g.lineWidth=1;g.setLineDash([]);
-  if(hh>=6){g.fillRect(0,o.y0,o.pw,hh);g.beginPath();g.moveTo(0,Math.round(o.y0)+.5);g.lineTo(o.pw,Math.round(o.y0)+.5);g.moveTo(0,Math.round(o.y1)-.5);g.lineTo(o.pw,Math.round(o.y1)-.5);g.stroke()}
+  if(hh>=3){g.fillRect(0,o.y0,o.pw,hh);g.beginPath();g.moveTo(0,Math.round(o.y0)+.5);g.lineTo(o.pw,Math.round(o.y0)+.5);g.moveTo(0,Math.round(o.y1)-.5);g.lineTo(o.pw,Math.round(o.y1)-.5);g.stroke()}
   else{g.setLineDash([4,3]);g.beginPath();g.moveTo(0,Math.round(yc)+.5);g.lineTo(o.pw,Math.round(yc)+.5);g.stroke();g.setLineDash([])}
   if(o.vband&&ww>=6){g.fillRect(o.x0,0,ww,o.ph);g.beginPath();g.moveTo(Math.round(o.x0)+.5,0);g.lineTo(Math.round(o.x0)+.5,o.ph);g.moveTo(Math.round(o.x1)-.5,0);g.lineTo(Math.round(o.x1)-.5,o.ph);g.stroke()}
   else{g.setLineDash([4,3]);g.beginPath();g.moveTo(Math.round(xc)+.5,0);g.lineTo(Math.round(xc)+.5,o.ph);g.stroke();g.setLineDash([])}
@@ -1148,13 +1148,17 @@ var V0={vEnd:0,bw:10,fitAll:true,auto:true,cy:0,ps:2,pw:300,ph:300,xR:240,hits:[
 var V1={end:null,nv:NS,auto:true,cy:0,ps:3,pw:300,ph:300,hits:[],y2t:null};
 function resetChart(){V0.sp={};V0.fitAll=true;V0.auto=true;V0.vEnd=candles.length}
 var PAGES=[],PGI=0;
-function pgSnap(){return{layout:S.layout||"1",panes:PANES.map(function(pn){return Math.max(0,CHS.indexOf(pn.chart))}),ap:S.activePane||0}}
+function pgSnap(){return{name:(PAGES[PGI]||{}).name,layout:S.layout||"1",panes:PANES.map(function(pn){return Math.max(0,CHS.indexOf(pn.chart))}),ap:S.activePane||0}}
 /* (09.12.2026) nie zwei Fenster mit demselben Chart: zu wenige Charts → kleinere Anordnung, doppelte → nächster freier */
 function fixPanes(){if(!CHS.length)return;if(CHS.length<nPanes()){S.layout=CHS.length>=2?"v":"1";S.split=S.layout!=="1"}
   for(var i=1;i<nPanes();i++)if(PANES.slice(0,i).some(function(q){return q.chart===PANES[i].chart})){var fr=CHS.filter(function(c){return !PANES.slice(0,nPanes()).some(function(q){return q.chart===c})})[0];if(fr)PANES[i].chart=fr}
   if((S.activePane||0)>=nPanes())S.activePane=0}
 function pgApply(p){S.layout=p.layout||"1";S.split=S.layout!=="1";PANES.forEach(function(pn,i){pn.chart=CHS[p.panes[i]]||CHS[i%CHS.length]});S.activePane=Math.min(p.ap||0,nPanes()-1);fixPanes()}
 function pgSave(){PAGES[PGI]=pgSnap()}
+/* Fenster tauschen (09.12.2026, Chris): lange drücken, auf ein anderes Fenster ziehen – Charts und Ansicht wechseln den Platz */
+function paneSwap(cv,w){var a=null,b=null;PANES.forEach(function(pn){if(pn.i>=nPanes())return;if(pn.cv===cv)a=pn;if(pn.wrap===w)b=pn});if(!a||!b||a===b)return;
+  var c=a.chart;a.chart=b.chart;b.chart=c;var t=Object.assign({},a.V);Object.assign(a.V,b.V);Object.assign(b.V,t);
+  S.activePane=b.i;PAGES[PGI]=pgSnap();try{updLab()}catch(e){}saveS();draw();toast("Fenster getauscht")}
 function pgGo(i){pgSave();PGI=i;pgApply(PAGES[i]);resetVis();updLab();saveS();draw()}
 var LAYN={"1":1,v:2,h:2,"3":3,"4":4};
 function nPanes(){return LAYN[S.layout||"1"]||1}
@@ -1715,7 +1719,7 @@ function clampDrag(kind,tk){
 }
 function gestures(cv,V,api){
   cv.style.touchAction="none";cv.addEventListener("contextmenu",function(e){e.preventDefault()});cv.addEventListener("selectstart",function(e){e.preventDefault()});
-  var P={},mode=null,moved=0,tdy=0,vl=false,lastTap=0,dkind=null,pd=null,lpT=null;
+  var P={},mode=null,moved=0,tdy=0,vl=false,lastTap=0,dkind=null,pd=null,lpT=null,lp0=null,swT=null;
   function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
   function purge(){Object.keys(P).forEach(function(id){var ok=true;try{ok=cv.hasPointerCapture(+id)}catch(x){}if(!ok)delete P[id]})}
   function ids(){return Object.keys(P)}
@@ -1730,7 +1734,7 @@ function gestures(cv,V,api){
       if(p.x>V.pw)mode="axis";
       else if(V.ph&&p.y>V.ph){mode="taxis"}
       else if(api.tool&&api.tool()){mode="draw";api.dstart(p)}
-      else{mode="pan";var best=17;(V.hits||[]).forEach(function(h){var dd=Math.abs(h.y-p.y);if(dd<best){best=dd;dkind=h.kind}});if(dkind)mode="drag";else if(api.dhit&&api.dhit(p))mode="dmove";if(mode==="pan"&&api.lpress){var p0={x:p.x,y:p.y};clearTimeout(lpT);lpT=setTimeout(function(){if(mode==="pan"&&moved<8&&ids().length===1){mode="lp";api.lpress(p0)}},520)}}
+      else{mode="pan";var best=17;(V.hits||[]).forEach(function(h){var dd=Math.abs(h.y-p.y);if(dd<best){best=dd;dkind=h.kind}});if(dkind)mode="drag";else if(api.dhit&&api.dhit(p))mode="dmove";if(mode==="pan"&&api.lpress){var p0={x:p.x,y:p.y};lp0=p0;clearTimeout(lpT);lpT=setTimeout(function(){if(mode==="pan"&&moved<8&&ids().length===1){mode="lp";api.lpress(p0)}},520)}}
     }else if(ids().length===2){mode="pinch";pd=dist()}
   });
   cv.addEventListener("pointermove",function(e){
@@ -1747,12 +1751,15 @@ function gestures(cv,V,api){
       var dy2=p.y-old.y;moved+=Math.abs(dy2);if(moved>6)api.zoom(1,Math.exp(-dy2*.01),p.x,V.ph/2);
     }else if(mode==="taxis"){
       var dx3=p.x-old.x;moved+=Math.abs(dx3);if(moved>6)api.zoom(Math.exp(dx3*.012),1,V.xR!==undefined?V.xR:V.pw,V.ph/2);
-    }else if(mode==="drag"){moved+=Math.abs(p.y-old.y);api.drag(dkind,p.y)}
+    }else if(mode==="lp"&&lp0&&nPanes()>1&&Math.abs(p.x-lp0.x)+Math.abs(p.y-lp0.y)>28){mode="swap";lpClose();if(cv.parentElement)cv.parentElement.classList.add("swsrc");vib(10)}
+    else if(mode==="swap"){var el=document.elementFromPoint(e.clientX,e.clientY),tw=el&&el.closest?el.closest(".cwrap"):null;if(swT&&swT!==tw)swT.classList.remove("swtg");swT=tw&&tw!==cv.parentElement?tw:null;if(swT)swT.classList.add("swtg")}
+    else if(mode==="drag"){moved+=Math.abs(p.y-old.y);api.drag(dkind,p.y)}
     else if(mode==="draw"||mode==="dmove"){moved+=Math.abs(p.x-old.x)+Math.abs(p.y-old.y);api.dmove(p)}
   });
   function up(e){
     var p=P[e.pointerId];delete P[e.pointerId];var k=ids();clearTimeout(lpT);
     if(mode==="drag"){renderAll()}
+    if(mode==="swap"){if(cv.parentElement)cv.parentElement.classList.remove("swsrc");if(swT){swT.classList.remove("swtg");paneSwap(cv,swT)}swT=null;mode=null;moved=99;if(!ids().length)return}
     if(k.length===0&&api.dend)api.dend(p,moved);
     if(mode==="pan"&&moved<8&&p&&k.length===0&&api.dtap)api.dtap(p);
     if(mode==="lp")moved=99;
@@ -2113,7 +2120,7 @@ function renderTabs(){
   h+='<button class="ct ic" data-ct="ws" aria-label="Workspace speichern / laden">'+UI("save",15)+'</button>';
   if(CHS.length>1)h+='<button class="ct ic" data-ct="x" aria-label="Aktiven Chart schließen">✕</button>';
   $("ctabs").innerHTML=h;
-  var ph='';PAGES.forEach(function(p,i){ph+='<button class="pt pgt'+(i===PGI?' on':'')+'" data-pg="'+i+'">Seite '+(i+1)+' · '+({"1":"1",v:"2",h:"2","3":"3","4":"4"})[(i===PGI?S.layout:p.layout)||"1"]+' Chart'+(((i===PGI?S.layout:p.layout)||"1")=="1"?'':'s')+'</button>'});
+  var ph='';PAGES.forEach(function(p,i){ph+='<button class="pt pgt'+(i===PGI?' on':'')+'" data-pg="'+i+'">'+(p.name?String(p.name).replace(/</g,"&lt;"):'Seite '+(i+1))+' · '+({"1":"1",v:"2",h:"2","3":"3","4":"4"})[(i===PGI?S.layout:p.layout)||"1"]+' Chart'+(((i===PGI?S.layout:p.layout)||"1")=="1"?'':'s')+'</button>'});
   ph+='<button class="pt" data-pg="+">'+UI("plus",13)+' Seite</button>';if(PAGES.length>1)ph+='<button class="pt" data-pg="x">✕ Seite</button>';$("ptabs").innerHTML=ph;
   PANES.forEach(function(pn){pn.cl.classList.toggle("show",CHS.length>1&&pn.i<np)});
   var gr=$("cgrid");gr.className=({"1":"l1",v:"lv",h:"lh","3":"l3","4":"l4"})[S.layout||"1"];
@@ -2154,7 +2161,7 @@ $("wsp").addEventListener("click",function(e){e.stopPropagation();var b=e.target
 document.addEventListener("pointerdown",function(e){var p=$("wsp");if(p.classList.contains("open")&&!p.contains(e.target)&&!e.target.closest("[data-ct=ws]"))p.classList.remove("open")});
 function resetVis(){PANES.forEach(function(pn,i){if(i<nPanes()&&pn.chart)withChart(pn.chart,pn,resetChart)})}
 function spareChart(skip){var np=nPanes(),used=PANES.slice(0,np).map(function(p,i){return skip.indexOf(i)>=0?null:p.chart});return CHS.filter(function(c){return used.indexOf(c)<0})[0]}
-function sortable(box,sel,attr,onMove){
+function sortable(box,sel,attr,onMove,onHold){
   var st=null;
   box.addEventListener("click",function(e){if(box._sup&&Date.now()-box._sup<450){e.stopPropagation();e.preventDefault()}},true);
   box.addEventListener("pointerdown",function(e){var b=e.target.closest(sel);if(!b)return;st={b:b,x:e.clientX,id:e.pointerId,on:false,t:setTimeout(function(){st.on=true;b.style.opacity=".65";b.style.transform="scale(1.08)";try{box.setPointerCapture(st.id)}catch(x){}try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},380)}});
@@ -2163,7 +2170,7 @@ function sortable(box,sel,attr,onMove){
     var el=document.elementFromPoint(e.clientX,e.clientY),tg=el&&el.closest?el.closest(sel):null;
     if(tg&&tg!==st.b&&box.contains(tg)){var items=[].slice.call(box.querySelectorAll(sel)),fi=items.indexOf(st.b),ti=items.indexOf(tg);box.insertBefore(st.b,ti>fi?tg.nextSibling:tg)}});
   box.addEventListener("touchmove",function(e){if(st&&st.on)e.preventDefault()},{passive:false});
-  function end(){if(!st)return;clearTimeout(st.t);if(st.on){box._sup=Date.now();var order=[].slice.call(box.querySelectorAll(sel)).map(function(i){return +i.dataset[attr]});st.b.style.opacity="";st.b.style.transform="";var ch=order.some(function(v,i){return v!==i});st=null;if(ch)onMove(order);else renderTabs();return}st=null}
+  function end(){if(!st)return;clearTimeout(st.t);if(st.on){box._sup=Date.now();var order=[].slice.call(box.querySelectorAll(sel)).map(function(i){return +i.dataset[attr]});st.b.style.opacity="";st.b.style.transform="";var ch=order.some(function(v,i){return v!==i});var hb=st.b;st=null;if(ch)onMove(order);else{renderTabs();if(onHold)setTimeout(function(){onHold(+hb.dataset[attr])},30)}return}st=null}
   box.addEventListener("pointerup",end);box.addEventListener("pointercancel",end);
 }
 sortable($("ctabs"),".cht","ct",function(order){
@@ -2171,7 +2178,8 @@ sortable($("ctabs"),".cht","ct",function(order){
   PAGES.forEach(function(p){p.panes=p.panes.map(function(q){return pos[q]!==undefined?pos[q]:q})});
   CHS=order.map(function(i){return CHS[i]});PAGES[PGI]=pgSnap();updLab();saveS();toast("Reihenfolge geändert")});
 sortable($("ptabs"),".pgt","pg",function(order){
-  pgSave();PAGES=order.map(function(i){return PAGES[i]});PGI=order.indexOf(PGI);updLab();saveS();toast("Seiten verschoben")});
+  pgSave();PAGES=order.map(function(i){return PAGES[i]});PGI=order.indexOf(PGI);updLab();saveS();toast("Seiten verschoben")},
+  function(i){if(!PAGES[i])return;pgSave();var n=prompt("Name der Seite (leer = Seite "+(i+1)+")",PAGES[i].name||"");if(n===null)return;n=n.trim().slice(0,20);if(n)PAGES[i].name=n;else delete PAGES[i].name;updLab();saveS();toast(n?"Seite heißt jetzt „"+n+"“":"Name entfernt")});
 $("ptabs").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var k=b.dataset.pg;
   if(k==="+"){if(PAGES.length>=6){toast("Maximal 6 Seiten");return}pgSave();var sp=spareChart([0,1,2,3]);if(!sp){sp=newChart(activeChart().mkt,"15m","candle",1);CHS.push(sp);loadChart(sp)}
     PAGES.push({layout:"1",panes:[CHS.indexOf(sp),0,0,0],ap:0});pgGo(PAGES.length-1);toast("Neue Seite – mit dem Layout-Button ordnest du die Charts an")}
@@ -2360,7 +2368,7 @@ function renderSettings(){
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #34</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #35</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
