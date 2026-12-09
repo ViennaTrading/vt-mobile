@@ -669,7 +669,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #58");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #59");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -959,6 +959,11 @@ function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in diese
   if(!exit&&!lkLeft()){lockMsg();return}
   var T={account:a,market:SIMK,side:side==="B"?"buy":"sell",qty:q,sl:ui.bracket?ui.sl:0,tp:ui.bracket?ui.tp:0,live:exit||PM.live},O=RITH.ORD;
   (ui.type==="mkt"?O.market(T):O.limit(Object.assign(T,{price:+(ui.px*TICK).toFixed(6),stop:ui.type==="stp"}))).then(liveDone,liveErr)}
+function lpLive(kind,side,p){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
+  var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
+  if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
+  if(!exit&&!lkLeft()){lockMsg();return}
+  RITH.ORD.limit({account:a,market:SIMK,side:side==="B"?"buy":"sell",qty:q,price:+(p*TICK).toFixed(6),stop:kind==="stp",sl:!exit&&ui.bracket?ui.sl:0,tp:!exit&&ui.bracket?ui.tp:0,live:exit||PM.live}).then(liveDone,liveErr)}
 function liveDone(r){toast(r&&r.dry?"Probelauf – nichts gesendet: "+r.would:"Gesendet: "+(r&&r.sent||"ok"));renderAll()}
 function liveErr(e){toast(String(e&&e.message||e))}
 /* (09.12.2026) Kurslücken nach Sperren/Wegwischen: iOS hält die Seite im Hintergrund an, es kommen keine Ticks. Beim Zurückkommen holt die App die
@@ -1841,7 +1846,7 @@ function drawHeat(){
   g.fillStyle=th().mu;g.font="10px -apple-system,sans-serif";g.textAlign="center";g.textBaseline="middle";
   var SS=[4,12,24,48,120,240,480],stp=SS[SS.length-1];for(var u=0;u<SS.length;u++){if(SS[u]*cw>=60){stp=SS[u];break}}
   for(var tt=Math.ceil(tMin/stp)*stp;tt<=endT;tt+=stp){var xx2=xc(tt);if(xx2<14||xx2>pw-14)continue;g.fillText(clk(heatT0-(last.t-tt)*2500,stp<24),xx2,H-8)}
-  heatDraw(function(){drawDrawings(g,pw,ph,rh,cw)});
+  heatDraw(function(){drawDrawings(g,pw,ph,rh,cw);drawAlarms(g,pw,ph)});
   if(live){tag(g,pw+1,yp(last.ask+1)-9,axW-2,fp(last.ask)+"  "+last.as,th().sell);tag(g,pw+1,yp(last.bid)+9,axW-2,fp(last.bid)+"  "+last.bs,th().buy)}
   if(XH.cv===cv1&&XH.x<pw&&XH.y<ph){var htk=Math.floor(cy+(ph/2-XH.y)/rh),htt=Math.round(endV+.5-(pw-(heat.rm||0)-XH.x)/cw);
     xhDraw(g,{pw:pw,ph:ph,axW:axW,y0:yp(htk+1),y1:yp(htk),x0:xc(htt)-cw/2,x1:xc(htt)+cw/2,pl:fp(htk),tl:clk(heatT0-(last.t-htt)*2500,true),ty:H-8})}
@@ -2078,8 +2083,8 @@ $("lpm").addEventListener("click",function(e){
   else if(k==="delal"){var L=alrFor(LP.mk);L.splice(L.indexOf(LP.alr),1);saveA();toast("Alarm gelöscht")}
   else if(k!=="close"&&LP.mk!==SIMK){toast("Orders nur im Handelsmarkt ("+MK[SIMK].n+") – oben in der Kopfzeile wechseln")}
   else if(k!=="close"){var kind=k.slice(0,3),side=k.slice(3);
-    orders.push({id:oid++,k:kind,side:side,qty:q,p:p,br:false});
-    toast((kind==="lmt"?"Limit ":"Stop ")+(side==="B"?"Kauf ":"Verkauf ")+q+" @ "+fp(p)+" platziert");renderAll()}
+    /* (09.12.2026) vorher landete die Order nur in der Anzeige („platziert“), gesendet wurde nichts – jetzt echt an Rithmic wie der Kaufen-Knopf */
+    if(LIVEM)lpLive(kind,side,p);else toast(rithLive()?"Noch keine echten Kurse für "+MKT.n+" – nichts gesendet.":"Nicht mit Rithmic verbunden – nichts gesendet.")}
   lpClose()});
 document.addEventListener("pointerdown",function(e){if(LP&&!$("lpm").contains(e.target)){LP=null;renderLP();draw()}},true);
 function renderDUI(){
@@ -2135,14 +2140,14 @@ var api1={
     if(ry!==1){V1.auto=false;var pp=V1.cy-(ay-V1.ph/2)/V1.ps;V1.ps=Math.max(.01,Math.min(60,V1.ps*ry));V1.cy=pp+(ay-V1.ph/2)/V1.ps}
     draw()},
   reset:function(){resetHeat();draw()},
-  drag:function(kind,y){if(LIVEM){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
+  drag:function(kind,y){if(kind.indexOf("alr:")===0){heatDraw(function(){api0.drag(kind,y)});return}if(LIVEM){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
 };
 for(var _q in api0x)api0[_q]=api0x[_q];
 /* Zeichnen in der Heatmap: läuft im Chart des Handelsmarkts (gleiche Zeichnungen, gleiche Kerzen für CRV/Volumenprofil), nur mit den Koordinaten der Heatmap */
 var HPANE={V:V1,wrap:$("cwH")};
 function heatChart(){var L=CHS.filter(function(c){return c.mkt===SIMK&&c.type!=="tpo"});return L[0]||null}
 function heatDraw(fn){var ch=heatChart();if(!ch||!V1.t2x)return null;return withChart(ch,HPANE,fn)}
-["tool","dstart","dmove","dhit","dend","dtap"].forEach(function(m){api1[m]=function(){var a=arguments;if(m==="tool"){if(!D.tool||!LIVEM)return null;if(!heatChart()){if(Date.now()-(api1._w||0)>4000){api1._w=Date.now();toast("Zum Zeichnen in der Heatmap braucht es einen Chart von "+MK[SIMK].n)}return null}return D.tool}
+["tool","dstart","dmove","dhit","dend","dtap","lpress"].forEach(function(m){api1[m]=function(){var a=arguments;if(m==="tool"){if(!D.tool||!LIVEM)return null;if(!heatChart()){if(Date.now()-(api1._w||0)>4000){api1._w=Date.now();toast("Zum Zeichnen in der Heatmap braucht es einen Chart von "+MK[SIMK].n)}return null}return D.tool}
   return heatDraw(function(){return api0x[m].apply(null,a)})}});
 function duiHome(){var w=page===1?$("cwH"):$("cwA");["dui","dall","dsel"].forEach(function(id){var el=$(id);if(el.parentElement!==w)w.appendChild(el)})}
 function mkV(){return {vEnd:0,bw:10,fitAll:true,auto:true,cy:0,ps:2,pw:300,ph:300,xR:240,hits:[],y2t:null,baseT:0}}
@@ -2546,7 +2551,7 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #58</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #59</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
