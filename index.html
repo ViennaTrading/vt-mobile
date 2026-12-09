@@ -258,6 +258,7 @@ header{padding:4px 10px 0}
 .lin,.lsel{width:100%;height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:0 10px;font-size:15px}
 .lsel{width:auto;max-width:60%;height:34px;font-size:13px}
 .lrow{display:flex;gap:8px;margin-top:12px}.lrow button{flex:1;height:42px;font-weight:600}
+.lgrem{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13px;line-height:1.35}.lgrem input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--buy)}
 #lgerr{margin-top:8px;font-size:12px;color:var(--loss);min-height:16px}
 </style>
 <div id="toast"></div><div id="lg"><div id="lgc"></div></div>
@@ -931,7 +932,7 @@ function rerr(e){RC.pend=null;toast(String(e.message||e));renderAcc()}
    am PC drückt Chris in der Station „Verbinden“. Positionen und Orders bleiben bei Rithmic. */
 function rithLive(){var s=RITH.state();return !!(s&&s.state==="connected")}
 function toStation(){if(!rithLive()){toast("Nicht mit Rithmic verbunden – nichts zu übergeben.");return false}
-  RITH.disconnect("an TradeStation übergeben");Object.keys(S.cred||{}).forEach(function(k2){S.cred[k2].real=false});saveS();renderAcc();
+  SESS=null;RITH.disconnect("an TradeStation übergeben");Object.keys(S.cred||{}).forEach(function(k2){S.cred[k2].real=false});saveS();renderAcc();
   toast("Abgemeldet. Jetzt am PC in der TradeStation auf „Verbinden“.");return true}
 /* Computer-Symbol oben: erst antippen = scharf (rot, 4 s), zweites Antippen = übergeben */
 $("toPc").onclick=function(){var b=this;if(!rithLive()){toast("Nicht mit Rithmic verbunden – nichts zu übergeben.");return}
@@ -2056,7 +2057,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #16</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #17</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2441,7 +2442,7 @@ return{encode:encode,decode:decode,rawFields:rawFields,Plant:Plant,GATEWAYS:GATE
 /* ----- Login (Rithmic / DXFeed) ----- */
 var LGS={},LGW={};
 function acctById(id){return accList().filter(function(a){return a.id===id})[0]}
-function lgOut(id){try{if(LGW[id])LGW[id].close()}catch(e){}try{if(S.cred&&S.cred[id]&&S.cred[id].real){RITH.disconnect("manuell");S.cred[id].real=false}}catch(e){}delete LGW[id];S.conn[id]=false;var a=acctById(id);if(a)a.mode=null;saveS()}
+function lgOut(id){SESS=null;try{if(LGW[id])LGW[id].close()}catch(e){}try{if(S.cred&&S.cred[id]&&S.cred[id].real){RITH.disconnect("manuell");S.cred[id].real=false}}catch(e){}delete LGW[id];S.conn[id]=false;var a=acctById(id);if(a)a.mode=null;saveS()}
 var CPW={hand:false,err:null,lock:null};
 var HANDRAW=(/[#&]rith=([^&]+)/.exec(location.hash||"")||[])[1]||"";var HAND=RITH.readHandover();if(HAND&&HAND.account)S.rAcct=HAND.account;
 /* (9.12.2026) die Copy-Gruppe der Station 1:1 übernehmen – immer ausgeschaltet, eingeschaltet wird nur von Hand */
@@ -2458,15 +2459,30 @@ if(HAND&&HANDRAW&&!(navigator.standalone||(window.matchMedia&&matchMedia("(displ
   d.innerHTML='<b>Im Browser geöffnet</b><div class="sub" style="margin:4px 0 10px">Lieber in der App vom Home-Bildschirm? Code kopieren, die App öffnen und im Anmeldefenster beim Übergabe-Code auf „Übernehmen“ tippen.</div><div style="display:flex;gap:8px"><button id="hbCopy" style="flex:1;height:38px;background:var(--buy);color:#fff">Code kopieren</button><button id="hbX" style="flex:1;height:38px">Hier weiter</button></div>';
   document.body.appendChild(d);$("hbX").onclick=function(){d.remove()};
   $("hbCopy").onclick=function(){var t="rith="+HANDRAW;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$("hbCopy").textContent="Kopiert – jetzt App öffnen"},function(){$("hbCopy").textContent="Kopieren ging nicht"})}},900);
+/* (09.12.2026, Chris) Anmeldung merken + automatisch verbinden. Passwort verschlüsselt (AES-GCM) in IndexedDB „vtm-geheim“;
+   der Schlüssel ist nicht exportierbar und liegt nur in diesem Browser auf diesem Handy. Nie in localStorage, nie im Klartext. */
+var SEC={db:null,open:function(){var me=this;if(me.db)return Promise.resolve(me.db);return new Promise(function(ok,no){try{var r=indexedDB.open("vtm-geheim",1);r.onupgradeneeded=function(){r.result.createObjectStore("k")};r.onsuccess=function(){me.db=r.result;ok(me.db)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})},
+  op:function(mode,fn){return this.open().then(function(db){return new Promise(function(ok,no){var t=db.transaction("k",mode),st=t.objectStore("k"),q=fn(st);t.oncomplete=function(){ok(q&&q.result)};t.onerror=function(){no(t.error)}})})},
+  get:function(k){return this.op("readonly",function(st){return st.get(k)})},put:function(k,v){return this.op("readwrite",function(st){return st.put(v,k)})},del:function(k){return this.op("readwrite",function(st){return st.delete(k)})},
+  key:function(){var me=this;return me.get("_key").then(function(k){if(k)return k;return crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]).then(function(nk){return me.put("_key",nk).then(function(){return nk})})})},
+  save:function(id,o,pw){var me=this,iv=crypto.getRandomValues(new Uint8Array(12));return me.key().then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(pw))}).then(function(ct){return me.put("p|"+id,{gw:o.gw,sys:o.sys,user:o.user,auto:o.auto!==false,iv:iv,ct:ct,at:Date.now()})})},
+  load:function(id){var me=this;return me.get("p|"+id).then(function(v){if(!v)return null;return me.key().then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:v.iv},k,v.ct)}).then(function(b){return{gw:v.gw,sys:v.sys,user:v.user,auto:v.auto,pw:new TextDecoder().decode(b)}})}).catch(function(){return null})},
+  forget:function(id){return this.del("p|"+id)}};
+var SAVED={},AUTOTRY=0,SESS=null;/* SESS: Zugang dieser Sitzung, nur im Arbeitsspeicher – iOS kappt die Verbindung, sobald die App im Hintergrund ist */
+function loadSaved(){return Promise.all(accList().map(function(a){return SEC.get("p|"+a.id).then(function(v){if(v)SAVED[a.id]={auto:v.auto};else delete SAVED[a.id]}).catch(function(){})}))}
+function autoLogin(why){if(rithLive()||$("lg").classList.contains("open")||Date.now()-AUTOTRY<20000)return;
+  if(SESS&&acctById(SESS.id)){AUTOTRY=Date.now();var c0=SESS;openLogin(c0.id);LGS.user=c0.user;LGS.sys=c0.sys;LGS.gw=c0.gw;LGS.auto=why;LGS.rem=!!SAVED[c0.id];renderLogin("Verbinde wieder …");$("lgu").value=c0.user;$("lgp").value=c0.pw;$("lgok").click();return}
+  var id=Object.keys(SAVED).filter(function(k){return SAVED[k].auto&&acctById(k)})[0];if(!id)return;AUTOTRY=Date.now();
+  SEC.load(id).then(function(c){if(!c||!c.pw||rithLive())return;openLogin(id);LGS.user=c.user;LGS.sys=c.sys;LGS.gw=c.gw;LGS.auto=why||"auto";renderLogin("Automatische Anmeldung …");$("lgu").value=c.user;$("lgp").value=c.pw;c.pw=null;$("lgok").click()})}
 function openLogin(id){
   var a=acctById(id);if(!a)return;var c=(S.cred&&S.cred[id])||{};/* Vorgabe wie in Chris' Station-Profilen (9.12.2026): beide Firmen über Chicago */
   var fsys=/apex/i.test(a.name||"")?"Apex":/next/i.test(a.name||"")?"Rithmic Paper Trading":RSYS[0];
   LGS={id:id,feed:a.feed,sys:c.sys||fsys,user:c.user||"",url:c.url||"",gw:c.gw||"Chicago"};
   if(HAND){if(HAND.system)LGS.sys=HAND.system;if(HAND.user)LGS.user=HAND.user;if(HAND.gateway)LGS.gw=(RITH.gatewayByName(HAND.gateway)||{}).name||LGS.gw;LGS.hand=true;HAND=null}
-  renderLogin("")}
+  renderLogin("");if(SAVED[id])SEC.load(id).then(function(c){if(!c||LGS.id!==id||!$("lgp")||$("lgp").value)return;if(!LGS.hand){$("lgu").value=c.user;LGS.user=c.user;if($("lgsys"))$("lgsys").value=c.sys;LGS.sys=c.sys;if($("lggw"))$("lggw").value=c.gw;LGS.gw=c.gw}$("lgp").value=c.pw;c.pw=null})}
 function renderLogin(err,busy){
   var a=acctById(LGS.id);if(!a)return;LGS.feed="Rithmic";var rit=true;
-  var h='<h3>'+a.name.replace(/</g,"&lt;")+' anmelden</h3><div class="sub">Verbindung zum Datenfeed. Das Passwort bleibt nur im Arbeitsspeicher und wird nie gespeichert.</div>';
+  var h='<h3>'+a.name.replace(/</g,"&lt;")+' anmelden</h3><div class="sub">Verbindung zum Datenfeed.</div>';
   h+='<label class="lf">Datenfeed</label><div class="chips" style="flex-wrap:wrap">'+["Rithmic"].map(function(f){return '<button style="width:auto;padding:0 14px" data-lgf="'+f+'" class="'+(LGS.feed===f?'on':'')+'">'+f+'</button>'}).join("")+'</div>';
   if(rit){var gws=RITH.GATEWAYS.map(function(g){return g.name});
     h+='<label class="lf">Rithmic-Gateway</label><select class="lsel" id="lggw" style="width:100%;max-width:100%">'+gws.map(function(x,i){var v=x;return '<option value="'+v+'"'+(v===(LGS.gw||"Chicago")?' selected':'')+'>'+x+'</option>'}).join("")+'</select>';
@@ -2475,8 +2491,11 @@ function renderLogin(err,busy){
   if(rit)h+='<label class="lf">Übergabe-Code von der TradeStation (optional, füllt Gateway, System und Benutzer aus)</label><div class="lrow" style="margin:0"><input class="lin" id="lgcode" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code (leer = einfügen)" style="flex:1"><button id="lgcodeb" style="width:auto;padding:0 12px">Übernehmen</button></div>';
   h+='<label class="lf">Benutzername ('+(rit?'Rithmic-User der Prop-Firma':'DXFeed-User')+')</label><input class="lin" id="lgu" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+LGS.user.replace(/"/g,"&quot;")+'">';
   h+='<label class="lf">Passwort</label><input class="lin" id="lgp" type="password" autocomplete="current-password">';
+  var sv=SAVED[LGS.id],rem=LGS.rem!==undefined?LGS.rem:!!sv;
+  h+='<label class="lgrem"><input type="checkbox" id="lgrem"'+(rem?' checked':'')+'> Anmeldung auf diesem Handy merken und beim Öffnen automatisch verbinden</label>';
+  if(sv)h+='<div class="lrow" style="margin:4px 0 0"><button id="lgforget" style="width:auto;padding:0 12px">Gespeicherte Anmeldung löschen</button></div>';
   if(!rit)h+='<label class="lf">Gateway-Adresse (wss://…)</label><input class="lin" id="lgw" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leer = Demo-Modus mit simulierten Kursen" value="'+LGS.url.replace(/"/g,"&quot;")+'">';
-  h+='<div class="sub" style="margin-top:6px">'+(rit?(LGS.hand?'Übergeben von der TradeStation: Gateway und System sind vorausgefüllt, das Passwort tippst du hier selbst ein. ':'')+'Das Passwort bleibt nur im Arbeitsspeicher und wird nie gespeichert. Gehandelt wird auf dem Handy erst im Probelauf.':'Ohne Gateway-Adresse läuft die App im Demo-Modus.')+'</div><div id="lgerr">'+(err||"")+'</div>';
+  h+='<div class="sub" style="margin-top:6px">'+(rit?(LGS.hand?'Übergeben von der TradeStation: Gateway und System sind vorausgefüllt, das Passwort tippst du hier selbst ein. ':'')+(rem?'Das Passwort wird verschlüsselt nur auf diesem Handy gespeichert. ':'Das Passwort bleibt nur im Arbeitsspeicher und wird nie gespeichert. ')+'Gehandelt wird auf dem Handy erst im Probelauf.':'Ohne Gateway-Adresse läuft die App im Demo-Modus.')+'</div><div id="lgerr">'+(err||"")+'</div>';
   h+='<div class="lrow"><button id="lgx">Abbrechen</button><button id="lgok" class="chip sel" style="border-radius:10px">'+(busy?'Verbinde …':'Verbinden')+'</button></div>';
   $("lgc").innerHTML=h;$("lg").classList.add("open")}
 function lgDone(ok,mode,msg){
@@ -2485,7 +2504,8 @@ function lgDone(ok,mode,msg){
   S.conn[id]=true;if(a){a.mode=mode;a.feed=LGS.feed;ensureSubs(a)}S.cred=S.cred||{};S.cred[id]={user:LGS.user,sys:LGS.sys,url:LGS.url};saveS();
   $("lg").classList.remove("open");try{if(document.activeElement)document.activeElement.blur();window.scrollTo(0,0)}catch(e){}toast(mode==="live"?"Verbunden: "+LGS.feed:"Demo-Verbindung (simulierte Kurse)");renderSettings();renderAll()}
 $("lgc").addEventListener("click",function(e){
-  var b=e.target.closest("button");if(!b)return;
+  var b=e.target.closest("button");if(!b)return;if($("lgrem"))LGS.rem=$("lgrem").checked;
+  if(b.id==="lgforget"){var fid=LGS.id;SEC.forget(fid).then(function(){delete SAVED[fid];LGS.rem=false;renderLogin("Gespeicherte Anmeldung gelöscht.")});return}
   if(b.dataset.lgf){LGS.user=$("lgu").value;LGS.url=$("lgw")?$("lgw").value:LGS.url;LGS.feed=b.dataset.lgf;renderLogin("");return}
   if(b.id==="lgcodeb"&&!$("lgcode").value.trim()){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(!t){$("lgerr").textContent="Zwischenablage ist leer.";return}$("lgcode").value=t;b.click()},function(){$("lgerr").textContent="Zwischenablage nicht lesbar – Code bitte ins Feld einfügen."});else $("lgerr").textContent="Code bitte ins Feld einfügen.";return}
   if(b.id==="lgcodeb"){var cd=RITH.parseCode($("lgcode").value);if(!cd){$("lgerr").textContent="Der Code ist nicht lesbar.";return}if(cd.system)LGS.sys=cd.system;if(cd.user)LGS.user=cd.user;var gg=cd.gateway&&RITH.gatewayByName(cd.gateway);if(gg)LGS.gw=gg.name;LGS.hand=true;if(cd.cp)takeCp(cd.cp);renderLogin("Code übernommen – jetzt nur noch das Passwort eingeben."+(cd.cp?" Copy-Gruppe „"+cd.cp.n+"“ übernommen (aus).":""));return}
@@ -2498,10 +2518,10 @@ $("lgc").addEventListener("click",function(e){
       if(!u0||!pw0){renderLogin("Bitte Benutzername und Passwort eingeben.");return}
       if(!gn){renderLogin("Bitte ein Rithmic-Gateway wählen.");return}
       if(!sy){renderLogin("Bitte das Rithmic-System angeben (z. B. Apex oder Rithmic Test).");return}
-      var g0=RITH.gatewayByName(gn);var cid=LGS.id;renderLogin("",true);
+      var g0=RITH.gatewayByName(gn);var cid=LGS.id,remW=$("lgrem")?$("lgrem").checked:false,pwS=remW?pw0:null;LGS.rem=remW;renderLogin("",true);
       RITH.connect({uri:g0.uri,user:u0,password:pw0,system:sy},{change:function(){if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){
-        pw0=null;S.subs=S.subs||{};S.subs[cid]=st.accounts.map(function(x,i){return{id:String(x.id||cid+":"+i),name:String(x.name||x.id||("Konto "+(i+1))).slice(0,24),rid:x.id}});
-        accList().forEach(function(o){if(o.id!==cid){S.conn[o.id]=false;if(S.cred&&S.cred[o.id])S.cred[o.id].real=false}});lgDone(true,"live");S.cred[cid].real=true;S.cred[cid].gw=gn;saveS();renderAcc()}).catch(function(e){pw0=null;renderLogin(String(e.message||e))});return}
+        SESS={id:cid,gw:gn,sys:sy,user:u0,pw:pw0};pw0=null;if(remW&&pwS){SEC.save(cid,{gw:gn,sys:sy,user:u0,auto:true},pwS).then(function(){SAVED[cid]={auto:true}}).catch(function(){toast("Anmeldung konnte nicht gespeichert werden")})}else if(!remW&&SAVED[cid]){SEC.forget(cid);delete SAVED[cid]}pwS=null;S.subs=S.subs||{};S.subs[cid]=st.accounts.map(function(x,i){return{id:String(x.id||cid+":"+i),name:String(x.name||x.id||("Konto "+(i+1))).slice(0,24),rid:x.id}});
+        accList().forEach(function(o){if(o.id!==cid){S.conn[o.id]=false;if(S.cred&&S.cred[o.id])S.cred[o.id].real=false}});lgDone(true,"live");S.cred[cid].real=true;S.cred[cid].gw=gn;saveS();renderAcc()}).catch(function(e){pw0=null;pwS=null;renderLogin(String(e.message||e)+(LGS.auto?" (automatische Anmeldung)":""))});return}
     var u=$("lgu").value.trim(),pw=$("lgp").value,url=$("lgw").value.trim();LGS.user=u;LGS.url=url;
     if(!u||!pw){renderLogin("Bitte Benutzername und Passwort eingeben.");$("lgu").value=u;return}
     if(!url){renderLogin("Bitte die Gateway-Adresse angeben.");return}
@@ -2545,6 +2565,9 @@ try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;i
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
 applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=accList().filter(function(a){return a.feed==="Rithmic"})[0]||accList()[0];if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",function(){saveS();ksSaveLive()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")ksSaveLive()});document.addEventListener("visibilitychange",saveS);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!rithLive()&&(SESS||Object.keys(SAVED).length)){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}if(document.visibilityState==="visible")setTimeout(function(){if(!rithLive()&&SESS)autoLogin("zurück")},3000)});
+window.addEventListener("pageshow",function(e){if(e.persisted&&!rithLive()&&SESS){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}});
+loadSaved().then(function(){if(!HAND)setTimeout(function(){autoLogin("start")},700)});
 var _sv2=0;setInterval(function(){if(++_sv2%12===0)saveS();if(_sv2%240===0)ksSaveLive();accList().forEach(function(a){if(S.conn[a.id]&&!(rithLive()&&S.cred&&S.cred[a.id]&&S.cred[a.id].real)){S.conn[a.id]=false;renderAcc()}});liveTick();cpLive();if(LIVEM){checkAlarms();if(_sv2%4===0)checkIndAlarms()}renderHead();renderTrade();if(page===3&&RITH.state()&&!document.activeElement.closest("#acc"))renderAcc();if(page===2&&!$("ord").querySelector("button:active"))renderOrders();draw();if(page===3)renderAcc()},250);
 })();
 </script>
