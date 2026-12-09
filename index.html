@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
 <title>VT-Trade Station Mobile</title>
 <meta name="robots" content="noindex,nofollow">
@@ -19,7 +19,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#050507;color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 /* Handy (09.12.2026): App füllt den ganzen Bildschirm bis unter Statusleiste und Home-Balken, das Dokument scrollt nie */
-@media (max-width:519px){html,body{background:var(--bg);overflow:hidden;position:fixed;inset:0;width:100%}#app{position:fixed!important;inset:0;height:auto!important;max-width:none!important;margin:0!important}}
+@media (max-width:519px){input,select,textarea{font-size:16px!important}html,body{background:var(--bg);overflow:hidden;position:fixed;inset:0;width:100%}#app{position:fixed!important;inset:0;height:auto!important;max-width:none!important;margin:0!important}}
 /* Home-Bildschirm-App (iOS): Messung 09.12.2026 (Info › Anzeige): Fenster 393×793, Bildschirm 393×852, Rand oben 59 – mit
    durchsichtiger Statusleiste zog iOS die 59 pt ab, ließ das Fenster aber oben beginnen: unten 59 pt, die keine Seite bemalen kann.
    Seit #13 Statusleiste „black“: das Fenster beginnt unter ihr und reicht bis zum unteren Rand. Kein Höhen-Trick mehr. */
@@ -735,7 +735,7 @@ var KS=(function(){var dbp=null;function db(){if(!dbp)dbp=new Promise(function(r
   function get(k){return db().then(function(d){return new Promise(function(res){var r=d.transaction("k").objectStore("k").get(k);r.onsuccess=function(){res(r.result||null)};r.onerror=function(){res(null)}})}).catch(function(){return null})}
   return{put:put,get:get}})();
 var KSMAX=45000;
-function ksKey(ch,base){return (base||liveBase(ch.mkt))+"|"+(ch.type==="tpo"?"tpo":tfOf(ch))}
+function ksKey(ch,base){return "v2|"+(base||liveBase(ch.mkt))+"|"+(ch.type==="tpo"?"tpo":tfOf(ch))}
 function ksSave(ch,base,rows){if(!rows||!rows.length)return;KS.put(ksKey(ch,base),{at:Date.now(),rows:rows.slice(-KSMAX).map(function(r){return[r.t,r.o,r.h,r.l,r.c,r.v||0]})})}
 /* laufende Kerzen alle 60 s und beim Verlassen mitschreiben (TPO behält den Stand vom Laden) */
 function ksSaveLive(){CHS.forEach(function(ch){if(!ch.live||ch.loading||ch.type==="tpo"||!ch.candles||ch.candles.length<2)return;var tk=MK[ch.mkt].tick,f=function(x){return +(x*tk).toFixed(6)};
@@ -759,15 +759,25 @@ function ingestCandles(ch,rows,tk,ts){var out=[],cur=null,last=-1,T=ts*1000;
     var lh=out[out.length-1],live=ch.candles.filter(function(b){return !lh||b.t>lh.t});
     ch.candles.forEach(function(b){if(lh&&b.t===lh.t){lh.h=Math.max(lh.h,b.h);lh.l=Math.min(lh.l,b.l);lh.c=b.c;lh.fp=b.fp}});
     ch.candles=out.concat(live);if(!ch.candles.length)ch.candles=[ch.cur];ch.cur=ch.candles[ch.candles.length-1];ch.baseT=ch.cur.t;}
+/* (09.12.2026) Kurslücken in #14: 15-/30-Min-Kerzen von Rithmic kamen versetzt und ohne die jüngsten Kerzen. Jetzt: letzte 10 Tage
+   aus 1-Min-Kerzen (Zeitstempel geprüft), ältere Zeit aus großen Kerzen – deren Versatz misst die App selbst im überlappenden Zeitraum. */
+var KAL={};
+function calShift(big,m1,PM,key){var agg={},need=Math.max(1,Math.round(PM/60000*.8));m1.forEach(function(r){var k=Math.floor(r.t/PM)*PM,a=agg[k];if(!a)agg[k]={h:r.h,l:r.l,n:1};else{if(r.h>a.h)a.h=r.h;if(r.l<a.l)a.l=r.l;a.n++}});
+  var best=0,bs=-1,bn=0;[0,PM,-PM,2*PM,-2*PM].forEach(function(d){var n=0,ok=0;big.forEach(function(b){var a=agg[b.t+d];if(!a||a.n<need)return;n++;if(Math.abs(a.h-b.h)<1e-6&&Math.abs(a.l-b.l)<1e-6)ok++});var sc=n?ok/n:0;if(n>=5&&sc>bs){bs=sc;best=d;bn=n}});
+  if(bs<.6)best=0;KAL[key]={d:best/60000,score:Math.round(Math.max(0,bs)*100),n:bn};return best}
+function hybridBars(base,from,now,per){var P=per*60,rec=Math.max(from,Math.floor((now-10*86400)/P)*P);
+  return Promise.all([RITH.bars(base,from,now+60,2,per),RITH.bars(base,rec,now+60,2,1)]).then(function(r){var big=r[0],m1=r[1];if(!m1.length)return big;
+    var d=calShift(big,m1,P*1000,base+" "+per+" min"),cut=rec*1000;
+    return big.filter(function(b){return b.t+d<cut}).map(function(b){return{t:b.t+d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}).concat(m1.filter(function(b){return b.t>=cut}))})}
 function loadChartLive(ch){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(365,Math.max(1,ch.days||1));
   ch.live=true;ch.cached=null;ch.loading=true;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
   function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()}
   function bad(e){if(ch.gen!==gen)return;ch.loading=false;ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
   if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;ch.candles=[d0];ch.cur=d0;ch.baseT=mid0;
-    RITH.bars(base,now-days*86400-86400,now+60,2,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
+    hybridBars(base,now-days*86400-86400,now,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
   var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0;
   var type,per,from;if(ts<60){type=1;per=ts;from=now-Math.min(4*3600,ts*1500)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=(ts>=900&&ts%60===0)?ts/60:1;var mxd=Math.max(1,Math.floor(MAXBARS*ts/(23*3600)));from=now-Math.min(Math.min(365,mxd)*86400,Math.max(days*86400,130*ts))}
-  RITH.bars(base,from,now+60,type,per).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
+  (type===2&&per>1?hybridBars(base,from,now,per):RITH.bars(base,from,now+60,type,per)).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
 function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
@@ -2038,10 +2048,11 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #14</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #15</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
+  var kl=Object.keys(KAL);if(kl.length)h+=row("Verlauf-Abgleich","<span class='sub'>Rithmic</span>",kl.map(function(k){var v=KAL[k];return k+": Versatz "+v.d+" min ("+v.score+" % von "+v.n+")"}).join(" · "));
   h+=row("Anzeige","<span class='sub'>"+(sa?"App":"Browser")+"</span>","Fenster "+innerWidth+"×"+innerHeight+" · Bildschirm "+screen.width+"×"+screen.height+" · App "+Math.round(ar.top)+"–"+Math.round(ar.bottom)+" · Rand "+sat+"/"+sab);
   h+='</div></div>';
   el.innerHTML=h;var nb=el.querySelector(".sb");if(nb)nb.scrollTop=sc;
@@ -2424,7 +2435,7 @@ var LGS={},LGW={};
 function acctById(id){return accList().filter(function(a){return a.id===id})[0]}
 function lgOut(id){try{if(LGW[id])LGW[id].close()}catch(e){}try{if(S.cred&&S.cred[id]&&S.cred[id].real){RITH.disconnect("manuell");S.cred[id].real=false}}catch(e){}delete LGW[id];S.conn[id]=false;var a=acctById(id);if(a)a.mode=null;saveS()}
 var CPW={hand:false,err:null,lock:null};
-var HAND=RITH.readHandover();if(HAND&&HAND.account)S.rAcct=HAND.account;
+var HANDRAW=(/[#&]rith=([^&]+)/.exec(location.hash||"")||[])[1]||"";var HAND=RITH.readHandover();if(HAND&&HAND.account)S.rAcct=HAND.account;
 /* (9.12.2026) die Copy-Gruppe der Station 1:1 übernehmen – immer ausgeschaltet, eingeschaltet wird nur von Hand */
 /* (09.12.2026, Chris) …und gleich einschalten: der echte Copy-Trader startet, sobald die Rithmic-Anmeldung steht (cpLive) */
 function takeCp(hc){try{var C=cpData();if(C.on){cpFlatten();C.on=false}
@@ -2432,6 +2443,13 @@ function takeCp(hc){try{var C=cpData();if(C.on){cpFlatten();C.on=false}
   g.master=hc.m;g.fol=hc.f.map(function(x){return{a:x.a,mult:x.mult,mode:hc.o?"mirror":"market",on:true}});C.act=g.id;C.on=true;S.rAcct=hc.m;CPW.hand=true;saveS();
   setTimeout(function(){try{toast("Copy-Gruppe „"+hc.n+"“ aus der Station übernommen – startet nach der Rithmic-Anmeldung ("+hc.f.length+(hc.f.length===1?" Folgekonto)":" Folgekonten)"))}catch(e){}},1500)}catch(e){}}
 if(HAND&&HAND.cp)takeCp(HAND.cp);
+/* (09.12.2026, Chris) Der QR-Code öffnet immer Safari – iOS lässt Links nicht in der Home-Bildschirm-App aufgehen. Darum: Code kopieren,
+   App öffnen, beim Übergabe-Code „Übernehmen“ tippen (leeres Feld = aus der Zwischenablage). */
+if(HAND&&HANDRAW&&!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)))setTimeout(function(){var d=document.createElement("div");d.id="handbar";
+  d.style.cssText="position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:200;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px";
+  d.innerHTML='<b>Im Browser geöffnet</b><div class="sub" style="margin:4px 0 10px">Lieber in der App vom Home-Bildschirm? Code kopieren, die App öffnen und im Anmeldefenster beim Übergabe-Code auf „Übernehmen“ tippen.</div><div style="display:flex;gap:8px"><button id="hbCopy" style="flex:1;height:38px;background:var(--buy);color:#fff">Code kopieren</button><button id="hbX" style="flex:1;height:38px">Hier weiter</button></div>';
+  document.body.appendChild(d);$("hbX").onclick=function(){d.remove()};
+  $("hbCopy").onclick=function(){var t="rith="+HANDRAW;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$("hbCopy").textContent="Kopiert – jetzt App öffnen"},function(){$("hbCopy").textContent="Kopieren ging nicht"})}},900);
 function openLogin(id){
   var a=acctById(id);if(!a)return;var c=(S.cred&&S.cred[id])||{};/* Vorgabe wie in Chris' Station-Profilen (9.12.2026): beide Firmen über Chicago */
   var fsys=/apex/i.test(a.name||"")?"Apex":/next/i.test(a.name||"")?"Rithmic Paper Trading":RSYS[0];
@@ -2446,7 +2464,7 @@ function renderLogin(err,busy){
     h+='<label class="lf">Rithmic-Gateway</label><select class="lsel" id="lggw" style="width:100%;max-width:100%">'+gws.map(function(x,i){var v=x;return '<option value="'+v+'"'+(v===(LGS.gw||"Chicago")?' selected':'')+'>'+x+'</option>'}).join("")+'</select>';
     h+='<label class="lf">Rithmic-System (wie im Rithmic-Login der Prop-Firma)</label><input class="lin" id="lgsys" list="lgsl" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+String(LGS.sys||"").replace(/"/g,"&quot;")+'"><datalist id="lgsl">'+(LGS.sysList||RITH.SYSTEMS).map(function(x){return '<option value="'+x+'">'}).join("")+'</datalist>';
     h+='<div class="lrow" style="margin:6px 0 0"><button id="lgsl2" style="width:auto;padding:0 12px">Systeme vom Gateway laden</button></div>'}
-  if(rit)h+='<label class="lf">Übergabe-Code von der TradeStation (optional, füllt Gateway, System und Benutzer aus)</label><div class="lrow" style="margin:0"><input class="lin" id="lgcode" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Code einfügen" style="flex:1"><button id="lgcodeb" style="width:auto;padding:0 12px">Übernehmen</button></div>';
+  if(rit)h+='<label class="lf">Übergabe-Code von der TradeStation (optional, füllt Gateway, System und Benutzer aus)</label><div class="lrow" style="margin:0"><input class="lin" id="lgcode" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leer = aus Zwischenablage" style="flex:1"><button id="lgcodeb" style="width:auto;padding:0 12px">Übernehmen</button></div>';
   h+='<label class="lf">Benutzername ('+(rit?'Rithmic-User der Prop-Firma':'DXFeed-User')+')</label><input class="lin" id="lgu" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+LGS.user.replace(/"/g,"&quot;")+'">';
   h+='<label class="lf">Passwort</label><input class="lin" id="lgp" type="password" autocomplete="current-password">';
   if(!rit)h+='<label class="lf">Gateway-Adresse (wss://…)</label><input class="lin" id="lgw" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="leer = Demo-Modus mit simulierten Kursen" value="'+LGS.url.replace(/"/g,"&quot;")+'">';
@@ -2457,10 +2475,11 @@ function lgDone(ok,mode,msg){
   var id=LGS.id,a=acctById(id);
   if(!ok){renderLogin(msg||"Anmeldung fehlgeschlagen");return}
   S.conn[id]=true;if(a){a.mode=mode;a.feed=LGS.feed;ensureSubs(a)}S.cred=S.cred||{};S.cred[id]={user:LGS.user,sys:LGS.sys,url:LGS.url};saveS();
-  $("lg").classList.remove("open");toast(mode==="live"?"Verbunden: "+LGS.feed:"Demo-Verbindung (simulierte Kurse)");renderSettings();renderAll()}
+  $("lg").classList.remove("open");try{if(document.activeElement)document.activeElement.blur();window.scrollTo(0,0)}catch(e){}toast(mode==="live"?"Verbunden: "+LGS.feed:"Demo-Verbindung (simulierte Kurse)");renderSettings();renderAll()}
 $("lgc").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   if(b.dataset.lgf){LGS.user=$("lgu").value;LGS.url=$("lgw")?$("lgw").value:LGS.url;LGS.feed=b.dataset.lgf;renderLogin("");return}
+  if(b.id==="lgcodeb"&&!$("lgcode").value.trim()){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(!t){$("lgerr").textContent="Zwischenablage ist leer.";return}$("lgcode").value=t;b.click()},function(){$("lgerr").textContent="Zwischenablage nicht lesbar – Code bitte ins Feld einfügen."});else $("lgerr").textContent="Code bitte ins Feld einfügen.";return}
   if(b.id==="lgcodeb"){var cd=RITH.parseCode($("lgcode").value);if(!cd){$("lgerr").textContent="Der Code ist nicht lesbar.";return}if(cd.system)LGS.sys=cd.system;if(cd.user)LGS.user=cd.user;var gg=cd.gateway&&RITH.gatewayByName(cd.gateway);if(gg)LGS.gw=gg.name;LGS.hand=true;if(cd.cp)takeCp(cd.cp);renderLogin("Code übernommen – jetzt nur noch das Passwort eingeben."+(cd.cp?" Copy-Gruppe „"+cd.cp.n+"“ übernommen (aus).":""));return}
   if(b.id==="lgsl2"){var g1=RITH.gatewayByName($("lggw").value);if(!g1){$("lgerr").textContent="Erst ein Gateway wählen.";return}LGS.user=$("lgu").value;LGS.sys=$("lgsys").value;LGS.gw=g1.name;$("lgerr").textContent="Lade Systeme …";
     RITH.listSystems(g1.uri).then(function(l){LGS.sysList=l;renderLogin(l.length+" Systeme geladen – im Feld System auswählen.");$("lgu").value=LGS.user}).catch(function(e){$("lgerr").textContent="Systeme nicht ladbar: "+e.message});return}
