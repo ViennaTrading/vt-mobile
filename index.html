@@ -299,7 +299,7 @@ header{padding:4px 10px 0}
       @keyframes vtLoad { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
     
 #vtSplash .vs-info{position:relative;font-size:13px;letter-spacing:.06em;color:rgba(244,244,247,.6);margin-top:-6px}
-#vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}.dscale{height:10px;border-radius:6px;margin:10px 0 8px}.csp{display:block;height:6px;border-radius:3px;margin:0 0 3px;width:100%}#hcs .chip,.chips button:has(.csp){display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:auto;min-height:36px;padding:5px 10px!important}.cspg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 6px}.cspg button{display:flex;flex-direction:column;gap:4px;align-items:stretch;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;text-align:left}.cspg button i{display:block;height:8px;border-radius:4px}.cspg button.on{border-color:var(--tx,#e4e4ec);background:rgba(255,255,255,.1)}.cwrap.swsrc{outline:2px dashed rgba(255,255,255,.55);outline-offset:-2px;opacity:.75}.cwrap.swtg{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
+#vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}.dscale{height:10px;border-radius:6px;margin:10px 0 8px}.ccin{width:46px;height:30px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:none;padding:2px}.csp{display:block;height:6px;border-radius:3px;margin:0 0 3px;width:100%}#hcs .chip,.chips button:has(.csp){display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:auto;min-height:36px;padding:5px 10px!important}.cspg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 6px}.cspg button{display:flex;flex-direction:column;gap:4px;align-items:stretch;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;text-align:left}.cspg button i{display:block;height:8px;border-radius:4px}.cspg button.on{border-color:var(--tx,#e4e4ec);background:rgba(255,255,255,.1)}.cwrap.swsrc{outline:2px dashed rgba(255,255,255,.55);outline-offset:-2px;opacity:.75}.cwrap.swtg{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
 #vtSplash .vs-logo{width:min(64vmin,80vw,620px);max-width:100%;flex:none}#vtSplash .vs-logo img{max-width:100%;object-fit:contain;clip-path:circle(46.5% at 50% 49.5%);-webkit-clip-path:circle(46.5% at 50% 49.5%)}#vtSplash .vs-bar{width:min(64vmin,80vw,620px);max-width:100%}#vtSplash .vs-slogan{font-size:clamp(14px,4.4vw,32px);letter-spacing:.16em;max-width:100%;box-sizing:border-box}
 #lgerr{margin-top:8px;font-size:12px;color:var(--loss);min-height:16px}
 </style>
@@ -418,7 +418,12 @@ try{var _sv=JSON.parse(localStorage.getItem("vtm-settings")||"{}");for(var _k in
 try{(function(){var bad=function(a){return a.id==="haiku"||/^(Next Prop Trader|Haiku)/i.test(a.name||"")};var gone=(S.xacc||[]).filter(bad).map(function(a){return a.id}).concat(["haiku"]);S.xacc=(S.xacc||[]).filter(function(a){return !bad(a)});gone.forEach(function(id){if(S.conn)delete S.conn[id];if(S.accSet)delete S.accSet[id]});if(gone.indexOf(S.acct)>=0)S.acct="next";if(gone.indexOf(S.feedSrc)>=0)S.feedSrc="next";if(S.cp&&S.cp.groups)S.cp.groups.forEach(function(g){g.fol=(g.fol||[]).filter(function(f){return gone.indexOf(f.a)<0});if(gone.indexOf(g.master)>=0)g.master="next"});if(S.nf)S.nf.firm=0;if(S.cred)gone.forEach(function(id){delete S.cred[id]})})()}catch(e){}
 function saveS(){/* (09.12.2026) vor dem Laden der Charts nicht speichern – sonst überschreibt eine leere Liste die gespeicherten Charts */if(!CHS.length||NOSAVE)return;try{if(PAGES.length){pgSave();S.pgs=PAGES;S.pg=PGI}S.charts=CHS.map(chSnap);S.panes=PANES.map(function(pn){return Math.max(0,CHS.indexOf(pn.chart))});S.vp=ui.vp;S.lines=ui.lines;S.heat=heat;S.mkt=MKT?MKT.n:S.mkt;S.qty=ui.qty}catch(e){}
   try{localStorage.setItem("vtm-settings",JSON.stringify(S))}catch(e){}BK.save()}
-function th(){return SCHEMES[S.scheme]}
+/* Chart-Einstellungen (09.12.2026, Chris): eigene Kerzen- und Hintergrundfarbe überschreiben das Design */
+var THC={k:"",v:null};
+function th(){var b=SCHEMES[S.scheme],o=S.cc;if(!o||(!o.up&&!o.dn&&!o.bg))return b;var k=S.scheme+"|"+o.up+"|"+o.dn+"|"+o.bg;if(THC.k===k)return THC.v;
+  var t=Object.assign({},b);if(o.up){t.cUp=o.up;t.cUpB=o.up}if(o.dn){t.cDn=o.dn;t.cDnB=o.dn}if(o.bg)t.cbg=o.bg;THC.k=k;THC.v=t;return t}
+function ccO(){return S.cc||(S.cc={})}
+function sessDay(ms){var d=new Date(ms);return d.getFullYear()*400+d.getMonth()*32+d.getDate()}
 var ACCTS=[{id:"next",name:"Next Prop Trader 50K",feed:"Rithmic"}];
 var FIRMS=[["Next Prop Trader"],["Apex Trader Funding"],["Topstep"],["Tradeify"],["Take Profit Trader"],["Alpha Futures"],["Bulenox"],["My Funded Futures"],["FundedNext Futures"],["Elite Trader Funding"],["Lucid Trading"],["TradeDay"],["Funded Futures Network"],["Legends Trading"],["Blusky"],["Top One Futures"],["Phidias"],["Eigenes Konto"]],RSYS=["Rithmic 01","Rithmic 04 Colo","Rithmic Paper Trading","Rithmic Test"],FEEDS=["Rithmic","DXFeed","CQG","Tradovate"];
 function accList(){return ACCTS.concat(S.xacc||[])}
@@ -523,7 +528,7 @@ function bindInd(ch){
 function chSnap(c){if(BOUND===c){c.vp=ui.vp;c.vpMode=S.vpMode;c.vpFrom=S.vpFrom;c.vpTo=S.vpTo}return{mkt:c.mkt,tf:c.tf,type:c.type,days:c.days,ind:c.ind,cfg:c.cfg,vp:c.vp,vpMode:c.vpMode,vpFrom:c.vpFrom,vpTo:c.vpTo,rm:c.rm}}
 function chRestore(c,o){if(o.rm!==undefined)c.rm=o.rm;if(o.ind){c.ind=JSON.parse(JSON.stringify(o.ind));c.cfg=JSON.parse(JSON.stringify(o.cfg||{}));c.vp=o.vp!==false;c.vpMode=o.vpMode||"visible";c.vpFrom=o.vpFrom||"08:00";c.vpTo=o.vpTo||"16:30"}}
 var LET="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-function newChart(mkt,tf,type,days){return {ind:{vwap:false,ema1:false,ema2:false,boll:false,rsi:false,dom:false},cfg:{},vp:true,rm:10,vpMode:"visible",vpFrom:"08:00",vpTo:"16:30",id:CHID++,mkt:mkt,tf:tf||"15m",type:type||"candle",days:days||1,candles:[],cur:null,histN:0,histOld:0,baseT:0,tfVolF:1,px:0}}
+function newChart(mkt,tf,type,days){return {ind:{vwap:false,ema1:false,ema2:false,boll:false,rsi:false,dom:false},cfg:{},vp:true,rm:(S.cc&&S.cc.rm!=null?S.cc.rm:10),vpMode:"visible",vpFrom:"08:00",vpTo:"16:30",id:CHID++,mkt:mkt,tf:tf||"15m",type:type||"candle",days:days||1,candles:[],cur:null,histN:0,histOld:0,baseT:0,tfVolF:1,px:0}}
 function mkDay(t0){return {t:t0,o:0,h:-1e9,l:1e9,c:0,tpo:{},vol:{},st:null}}
 function dayAddBar(d,j,b){for(var tk=b.l;tk<=b.h;tk++){(d.tpo[tk]||(d.tpo[tk]=[])).push(j);var fv=b.fp[tk];d.vol[tk]=(d.vol[tk]||0)+(fv?fv[0]+fv[1]:0)}
   if(b.h>d.h)d.h=b.h;if(b.l<d.l)d.l=b.l}
@@ -1397,6 +1402,9 @@ function drawChart(){
   var step=niceStep(34/ps);
   g.lineWidth=1;g.strokeStyle=(S.grid?th().grid:"rgba(0,0,0,0)");
   for(var p=Math.ceil(tkBot/step)*step;p<=tkTop;p+=step){var yy=yt(p);g.beginPath();g.moveTo(0,yy);g.lineTo(pw,yy);g.stroke()}
+  if(S.cc&&S.cc.sess&&TSS<86400){g.save();g.globalAlpha=(S.cc.so!=null?S.cc.so:35)/100;g.strokeStyle=S.cc.sc||th().mu;g.lineWidth=1;if(S.cc.sd)g.setLineDash([5,4]);g.beginPath();
+    for(var si=Math.max(1,i0);si<=i1;si++){var ca=candles[si-1],cb=candles[si];if(!ca||!cb||!isFinite(cb.t)||!isFinite(ca.t))continue;if(sessDay(cb.t)!==sessDay(ca.t)){var sx=Math.round(xi(si)-Math.max(0,bw*.08))+.5;if(sx>0&&sx<pw){g.moveTo(sx,0);g.lineTo(sx,ph)}}}
+    g.stroke();g.restore()}
   if(S.ind.dom)drawDOM(g,pw,ph,xi,i0,i1,yt,ps,tkBot,tkTop,bw);
   var mode=bw>=(S.fpMinPx||16)&&ps>=2.5?2:1;V0.poc=undefined;
   for(i=i0;i<=i1;i++){
@@ -2278,6 +2286,9 @@ function sxHandle(b){
   if(d.tg){var t=d.tg;
     if(t==="feedFixed"){S.feedFixed=S.feedFixed===false;return true}
     if(t==="autoLogin"){S.autoLogin=S.autoLogin===false;return true}
+    if(t==="ccsess"){ccO().sess=!ccO().sess;draw();return true}
+    if(t==="ccsd"){ccO().sd=!ccO().sd;draw();return true}
+    if(t==="ccreset"){var c0=ccO();delete c0.up;delete c0.dn;delete c0.bg;delete c0.sc;THC.k="";draw();toast("Farben wie im Design");return true}
     if(t==="mini"){S.mini=!S.mini;miniSetup();toast(S.mini?"Mini-Player an":"Mini-Player aus");return true}
     if(t==="minigo"){miniStart();return false}
     if(t.indexOf("afeed:")===0){st=accSetW(t.slice(6));st.feedOn=st.feedOn===false;toast(st.feedOn?"Datenfeed aktiviert":"Datenfeed deaktiviert");return true}
@@ -2304,7 +2315,7 @@ function renderSettings(){
   function row(l,c,sub){return '<div class="srow"><span>'+l+'</span>'+c+(sub?'<div class="sub" style="flex-basis:100%;margin-top:-2px">'+sub+'</div>':'')+'</div>'}
   function seg(id,opts,val){return '<div class="chips" style="flex-wrap:wrap;justify-content:flex-end">'+opts.map(function(o){return '<button style="width:auto;padding:0 12px" data-seg="'+id+'" data-v="'+o[0]+'" class="'+(o[0]===val?'on':'')+'">'+o[1]+'</button>'}).join("")+'</div>'}
   function tog(id,on){return '<button class="tog'+(on?' on':'')+'" data-tg="'+id+'" aria-label="'+id+'"></button>'}
-  var SO=S.setOpen||(S.setOpen={}),cs=null,ch=0,ICO={"Konto":UI("user"),"Datenfeed & Anmeldung":UI("feed"),"Copy-Trader":UI("copy"),"Design":UI("design"),"Footprint (beim Hineinzoomen)":UI("cells"),"Heatmap":UI("heat"),"Order-Management":UI("target"),"Info":UI("info")};
+  var SO=S.setOpen||(S.setOpen={}),cs=null,ch=0,ICO={"Chart-Einstellungen":UI("design"),"Konto":UI("user"),"Datenfeed & Anmeldung":UI("feed"),"Copy-Trader":UI("copy"),"Design":UI("design"),"Footprint (beim Hineinzoomen)":UI("cells"),"Heatmap":UI("heat"),"Order-Management":UI("target"),"Info":UI("info")};
   function head(t){var o=!!SO[t],r=(cs!==null?'</div>':'');cs=t;
     return r+'<button class="shd" data-sec="'+encodeURIComponent(t)+'"><span>'+(ICO[t]||"")+' '+t+'</span><span class="ar">'+(o?'▴':'▾')+'</span></button><div class="sbody" style="display:'+(o?'block':'none')+'">'}
   var h='<div class="sh"><b>Einstellungen</b><button id="setClose">Fertig</button></div><div class="sb">';
@@ -2368,11 +2379,19 @@ function renderSettings(){
   h+=row("PnL am Entry-Strich",seg("pnlMode",[["usd","Dollar"],["ticks","Ticks"],["none","Aus"]],S.pnlMode),S.pnlMode==="none"?"nur Kontrakte im Markt":"");
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
+  h+=head("Chart-Einstellungen");var CC=ccO(),T0=SCHEMES[S.scheme];
+  function cin(k,def){return '<input type="color" class="ccin" data-cc="'+k+'" value="'+(CC[k]||def)+'">'}
+  h+=row("Kerzen steigend",cin("up",T0.cUpB));h+=row("Kerzen fallend",cin("dn",T0.cDnB));h+=row("Hintergrund",cin("bg",T0.cbg));
+  h+='<div class="srow" style="display:block"><span>Abstand zur Preisskala</span><b id="ccrmv" style="float:right">'+(CC.rm!=null?CC.rm:10)+' px</b><input type="range" data-ccr="rm" min="0" max="200" step="5" value="'+(CC.rm!=null?CC.rm:10)+'" style="width:100%;margin-top:8px"></div>';
+  h+=row("Neue Sessions mit senkrechter Linie",tog("ccsess",!!CC.sess),"Trennt die Handelstage (Sessionbeginn 0:00 Uhr Wien = 17:00 Chicago).");
+  if(CC.sess){h+=row("Farbe der Sessionlinie",cin("sc",T0.mu));h+=row("Gestrichelt",tog("ccsd",!!CC.sd));
+    h+='<div class="srow" style="display:block"><span>Deckkraft der Sessionlinie</span><b id="ccsov" style="float:right">'+(CC.so!=null?CC.so:35)+' %</b><input type="range" data-ccr="so" min="5" max="100" step="5" value="'+(CC.so!=null?CC.so:35)+'" style="width:100%;margin-top:8px"></div>'}
+  h+='<div style="text-align:right;padding:6px 0"><button class="chip" data-tg="ccreset">Farben wie im Design</button></div>';
   h+=head("Mini-Player");
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #39</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #40</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2895,6 +2914,9 @@ $("lgc").addEventListener("click",function(e){
     }catch(x){fin(false,"Ungültige Gateway-Adresse.")}
   }});
 $("settings").addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.cpmult){var f=cpF(t.dataset.cpmult),v=parseFloat(String(t.value).replace(",","."));if(f&&isFinite(v)&&v>0){f.mult=Math.min(100,Math.max(.1,Math.round(v*100)/100));saveS()}renderSettings();return}});
+$("settings").addEventListener("input",function(e){var t=e.target;if(!t.dataset)return;
+  if(t.dataset.cc){ccO()[t.dataset.cc]=t.value;THC.k="";draw();clearTimeout(t._t);t._t=setTimeout(saveS,400)}
+  else if(t.dataset.ccr){var v=+t.value,k=t.dataset.ccr;ccO()[k]=v;if(k==="rm"){CHS.forEach(function(ch){ch.rm=v});var l=$("ccrmv");if(l)l.textContent=v+" px"}else{var l2=$("ccsov");if(l2)l2.textContent=v+" %"}draw();clearTimeout(t._t);t._t=setTimeout(saveS,400)}});
 $("settings").addEventListener("change",function(e){var t=e.target;if(t.dataset&&t.dataset.nfirm){(S.nf=S.nf||{firm:0,feed:"Rithmic"}).firm=+t.value;saveS()}});
 $("gear").onclick=function(){S.setOpen={};S.addOpen=false;renderSettings();$("settings").classList.add("open")};
 $("settings").addEventListener("click",function(e){
