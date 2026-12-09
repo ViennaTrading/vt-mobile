@@ -647,6 +647,15 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
   function unzoom(){var vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;var m=document.getElementById("vpmeta");if(!m)return;var c=m.getAttribute("content");m.setAttribute("content",c.replace("maximum-scale=1","maximum-scale=1.01"));setTimeout(function(){m.setAttribute("content",c);window.scrollTo(0,0)},60)}
   if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){clearTimeout(unzoom.t);unzoom.t=setTimeout(unzoom,350)});
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
+/* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
+   beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #53");return m?+m[1]:0})();
+function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+  var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
+  if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
+    b.onclick=function(){location.replace(location.pathname+"?v="+Date.now())};document.body.appendChild(b)}
+  b.textContent="Neue Version #"+m[1]+" – tippen zum Aktualisieren"}).catch(function(){})}
+setTimeout(updCheck,6000);setInterval(updCheck,300000);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(updCheck,1500)});
 function toastPos(){var e=$("toast"),sh=$("sheet"),par=e&&e.offsetParent;if(!e||!sh||!par)return;var pr=par.getBoundingClientRect(),sr=sh.getBoundingClientRect(),h=e.offsetHeight||40;
   var b=pr.bottom-sr.top+44,mx=pr.height-130-h;if(sr.top<=pr.top||sr.height<1)b=150;e.style.bottom=Math.max(12,Math.min(b,mx))+"px"}
 function toast(m){var e=$("toast");e.textContent=acNs(m);toastPos();e.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(function(){e.classList.remove("show")},2600)}
@@ -2499,7 +2508,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #52</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #53</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
