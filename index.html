@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><!-- ganzer Bildschirm; die Seite selbst scrollt nie (#app fest), sonst legt iOS 26 oben eine Unschärfe drüber (09.12.2026) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><!-- ganzer Bildschirm; die Seite selbst scrollt nie (#app fest), sonst legt iOS 26 oben eine Unschärfe drüber (09.12.2026) -->
 <meta name="apple-mobile-web-app-title" content="VT Mobile">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -20,9 +20,9 @@
 html,body{margin:0;height:100%;background:#050507;color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 /* Handy (09.12.2026): App füllt den ganzen Bildschirm bis unter Statusleiste und Home-Balken, das Dokument scrollt nie */
 @media (max-width:519px){html,body{background:var(--bg);overflow:hidden;position:fixed;inset:0;width:100%}#app{position:fixed!important;inset:0;height:auto!important;max-width:none!important;margin:0!important}}
-/* Home-Bildschirm-App (iOS, Klasse pwa per Skript): iOS legt unter die Statusleiste eine Unschärfe, die ~40 pt tiefer reicht
-   als safe-area-inset-top (Screenshot 09.12.2026) – der Kopf beginnt deshalb darunter. Die Höhe setzt das Skript (fitPwa). */
-html.pwa #app,html.pwa #settings{padding-top:calc(env(safe-area-inset-top) + 34px)!important}
+/* Home-Bildschirm-App (iOS): Messung 09.12.2026 (Info › Anzeige): Fenster 393×793, Bildschirm 393×852, Rand oben 59 – mit
+   durchsichtiger Statusleiste zog iOS die 59 pt ab, ließ das Fenster aber oben beginnen: unten 59 pt, die keine Seite bemalen kann.
+   Seit #13 Statusleiste „black“: das Fenster beginnt unter ihr und reicht bis zum unteren Rand. Kein Höhen-Trick mehr. */
 button{font:inherit;color:inherit;border:0;background:var(--panel2);border-radius:8px;cursor:pointer;touch-action:manipulation}
 button:active{filter:brightness(1.25)}
 #app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;position:relative;height:100dvh;max-width:480px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;padding-top:env(safe-area-inset-top)}
@@ -302,7 +302,7 @@ header{padding:4px 10px 0}
 (function(){var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa||innerWidth>519)return;
   document.documentElement.classList.add("pwa");
   function fitPwa(){var a=document.getElementById("app");if(!a)return;var land=innerWidth>innerHeight,h=land?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
-    a.style.setProperty("height",Math.max(h,innerHeight)+"px","important");a.style.setProperty("bottom","auto","important")}
+    a.style.removeProperty("height");a.style.removeProperty("bottom")}
   fitPwa();addEventListener("resize",fitPwa);addEventListener("orientationchange",function(){setTimeout(fitPwa,350)})})();
 (function(){
 "use strict";
@@ -2018,7 +2018,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #12</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #13</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
