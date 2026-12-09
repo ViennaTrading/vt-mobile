@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trade übergeben</title>
+<style>
+:root{--bg:#0b0b10;--panel:#121218;--panel2:#1a1a22;--bd:#24242e;--tx:#e8e8ee;--mu:#8c8c9a;--red:#be312d;--blue:#3a6ea5;--blue2:#5089c4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;padding:20px max(4vw,14px) 32px}
+h1{font-size:24px;line-height:1.15;margin:0 0 6px}
+.lead{color:var(--mu);margin:0 0 18px;max-width:62ch}
+.rule{background:var(--panel);border:1px solid var(--bd);border-left:3px solid var(--blue);border-radius:10px;padding:12px 14px;margin-bottom:20px}
+.rule b{color:#fff}
+.dir{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.dir h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dir .sub{color:var(--mu);font-size:13px;margin:0 0 12px}
+.flow{display:flex;align-items:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.dev{background:var(--panel2);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-weight:600;font-size:13px;white-space:nowrap}
+.arr{color:var(--mu)}
+ol{margin:0;padding:0;list-style:none;counter-reset:s}
+li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-top:1px solid var(--bd)}
+li:first-child{border-top:0}
+li::before{content:counter(s);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--panel2);border:1px solid var(--bd)}
+.d1 li::before{background:var(--blue);border-color:var(--blue);color:#fff}
+.d2 li::before{background:var(--red);border-color:var(--red);color:#fff}
+.where{display:block;color:var(--mu);font-size:12.5px}
+.btn{display:inline-block;background:var(--panel2);border:1px solid var(--bd);border-radius:6px;padding:1px 7px;font-size:13px;white-space:nowrap}
+.btn.b{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.r{background:var(--red);border-color:var(--red);color:#fff}
+.keep{margin-top:4px;color:var(--mu);font-size:13px}
+.note{color:var(--mu);font-size:13px;margin-top:18px;max-width:62ch}
+</style>
+</head>
+<body>
+<h1>Trade zwischen Station und Handy übergeben</h1>
+<p class="lead">Rithmic erlaubt pro Anmeldung nur <b>eine</b> Verbindung. Übergeben heißt deshalb: Die eine Seite meldet sich ab, die andere meldet sich an. Der Trade selbst liegt bei Rithmic und wandert nicht mit, er bleibt einfach stehen.</p>
+
+<div class="rule">Offene <b>Positionen</b>, <b>Stop</b>, <b>Target</b> und wartende <b>Limit-Orders</b> bleiben während der Übergabe bei Rithmic aktiv. Nach dem Anmelden siehst du sie auf der anderen Seite sofort wieder.</div>
+
+<section class="dir d1">
+  <h2>Station → Handy</h2>
+  <p class="sub">Du stehst vom PC auf und willst den Trade unterwegs weiter betreuen.</p>
+  <div class="flow"><span class="dev">PC · Trade Station</span><span class="arr">→ QR-Code →</span><span class="dev">iPhone · VT Mobile</span></div>
+  <ol>
+    <li>In der Station <span class="btn">Einstellungen</span> › <span class="btn">Verbindungen</span> öffnen und das verbundene Profil (z. B. Apex) wählen.<span class="where">Reiter „Übersicht“</span></li>
+    <li><span class="btn b">📱 Trade aufs Handy übertragen</span> drücken. Die Station meldet sich sauber bei Rithmic ab und zeigt einen QR-Code.<span class="where">Der Knopf erscheint nur, solange das Profil verbunden ist</span></li>
+    <li>QR-Code mit der iPhone-Kamera scannen. VT Mobile öffnet sich mit Gateway, System und Benutzer schon ausgefüllt.<span class="where">Klappt das nicht: „Code kopieren“ und am Handy im Anmeldefenster unter „Übergabe-Code“ einfügen</span></li>
+    <li>Am Handy nur noch das <b>Passwort</b> eintippen und <span class="btn b">Verbinden</span>. Position und Orders sind da.</li>
+  </ol>
+</section>
+
+<section class="dir d2">
+  <h2>Handy → Station</h2>
+  <p class="sub">Du bist zurück am PC und willst wieder in der Station handeln.</p>
+  <div class="flow"><span class="dev">iPhone · VT Mobile</span><span class="arr">→ abmelden →</span><span class="dev">PC · Trade Station</span></div>
+  <ol>
+    <li>Am Handy <span class="btn">Konto</span> (Reiter oben) öffnen und dort <span class="btn r">Abmelden und an TradeStation übergeben</span> drücken.<span class="where">Meldet das Handy sauber bei Rithmic ab</span></li>
+    <li>Am PC in der Station <span class="btn">Einstellungen</span> › <span class="btn">Verbindungen</span> › Profil › <span class="btn b">Verbinden</span>.<span class="where">Das Passwort kommt aus der Windows-Anmeldeinformationsverwaltung, du tippst nichts</span></li>
+    <li>Position und Orders erscheinen in der Station. Kurz prüfen, ob der Copy-Trader an ist, und ihn bei Bedarf wieder einschalten.</li>
+  </ol>
+  <p class="keep">Abkürzung: Du kannst am PC auch direkt auf „Verbinden“ drücken, ohne das Handy vorher abzumelden. Rithmic wirft das Handy dann selbst raus („Auf einem anderen Gerät angemeldet“).</p>
+</section>
+
+<p class="note">Wichtig: Der Copy-Trader läuft nur in der Station. Solange du am Handy angemeldet bist, kopiert er nichts auf die Folgekonten.</p>
+</body>
+</html>
