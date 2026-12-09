@@ -387,17 +387,18 @@ function fd(v,sign){var s=Math.round(v);var o=Math.abs(s).toLocaleString("de-DE"
 function $(id){return document.getElementById(id)}
 var SCHEMES={
  red:{name:"Vienna Red",bg:"#0b0b10",panel:"#121218",panel2:"#1a1a22",bd:"#24242e",tx:"#e8e8ee",mu:"#8c8c9a",cbg:"#0d0d13",grid:"#1b1b24",
-  accent:"#be312d",accent2:"#d65652",buy:"#3a6ea5",buy2:"#5089c4",sell:"#be312d",sell2:"#d65652",gain:"#35c47c",loss:"#e0605c",
+  accent:"#be312d",accent2:"#d65652",buy:"#3a6ea5",buy2:"#5089c4",sell:"#be312d",sell2:"#d65652",gain:"#35c47c",loss:"#e0605c",rrUp:"#e4e4ec",rrDn:"#d65652",
   cUp:"#e4e4ec",cUpB:"#e4e4ec",cDn:"#be312d",cDnB:"#be312d",buyRGB:"80,137,196",sellRGB:"190,49,45",bubB:"228,228,236",bubS:"190,49,45",bubBs:"#ffffff",bubSs:"#e0605c",
   nBuy:"#9fd0ff",nSell:"#ff9a95",lnBid:"#5089c4",lnAsk:"#d65652",bookBid:"rgba(80,137,196,.9)",bookAsk:"rgba(214,86,82,.9)",
   scale:[[0,[5,7,10]],[.45,[1,108,157]],[.62,[188,188,189]],[.77,[206,206,2]],[.88,[208,127,2]],[.96,[190,49,45]],[1,[124,32,30]]]},
  titan:{name:"Titan",bg:"#08090b",panel:"#0e1014",panel2:"#14171d",bd:"#232833",tx:"#dfe3ea",mu:"#8a93a3",cbg:"#0a0c10",grid:"#171b22",
-  accent:"#3a6ea5",accent2:"#5089c4",buy:"#3a6ea5",buy2:"#6ba0d6",sell:"#4b515c",sell2:"#8a93a3",gain:"#35c47c",loss:"#e0605c",
+  accent:"#3a6ea5",accent2:"#5089c4",buy:"#3a6ea5",buy2:"#6ba0d6",sell:"#4b515c",sell2:"#8a93a3",gain:"#35c47c",loss:"#e0605c",rrUp:"#5089c4",rrDn:"#8a93a3",
   cUp:"#143866",cUpB:"#2c5b97",cDn:"#444850",cDnB:"#6b717d",buyRGB:"80,137,196",sellRGB:"123,132,147",bubB:"80,137,196",bubS:"138,147,163",bubBs:"#8fb8e6",bubSs:"#b4bcc9",
   nBuy:"#9fd0ff",nSell:"#c0c7d2",lnBid:"#6ba0d6",lnAsk:"#8a93a3",bookBid:"rgba(80,137,196,.9)",bookAsk:"rgba(138,147,163,.9)",
   scale:[[0,[5,7,10]],[.45,[1,92,150]],[.62,[170,186,206]],[.8,[190,196,206]],[.9,[138,147,163]],[.96,[110,118,132]],[1,[84,92,104]]]}
 };
-var S={dHide:false,dLock:false,indFav:["vp","vwap"],beTicks:1,mkt:"NQ",pnlMode:"usd",favs:["hline","rect","zone","rrL","rrS","vp","fib"],dOpen:true,fpContent:"bidxask",fpScheme:"bidask",vpMode:"visible",vpFrom:"08:00",vpTo:"16:30",ind:{vwap:false,ema1:false,ema2:false,boll:false},scheme:"red",candle:"candle",grid:true,tf:"15m",days:1,qty:1,acct:"next",conn:{next:true}};
+function favMig(){if(S.favs){var f=[];S.favs.forEach(function(x){x=x==="rrL"||x==="rrS"?"rr":x;if(f.indexOf(x)<0)f.push(x)});S.favs=f}}
+var S={dHide:false,dLock:false,indFav:["vp","vwap"],beTicks:1,mkt:"NQ",pnlMode:"usd",favs:["hline","rect","zone","rr","vp","fib"],dOpen:true,fpContent:"bidxask",fpScheme:"bidask",vpMode:"visible",vpFrom:"08:00",vpTo:"16:30",ind:{vwap:false,ema1:false,ema2:false,boll:false},scheme:"red",candle:"candle",grid:true,tf:"15m",days:1,qty:1,acct:"next",conn:{next:true}};
 /* (09.12.2026, Chris: „bei jeder neuen Version ist mein Workspace weg") Zweite Kopie aller Einstellungen in IndexedDB „vtm-sicher";
    fehlt beim Start localStorage, wird von dort zurückgeholt und neu geladen. Dazu dauerhafter Speicher (storage.persist). */
 var WSK=["vtm-settings","vtm-ws","vtm-draw","vtm-alr","vtm-auto"];
@@ -1676,21 +1677,32 @@ function gestures(cv,V,api){
 }
 
 /* ----- Zeichentools ----- */
-var TOOLS=[["hline","Horizontale"],["vline","Vertikale"],["trend","Trendlinie"],["ray","Strahl"],["rect","Viereck"],["zone","Zone"],["rrL","CRV Long"],["rrS","CRV Short"],["vp","Volumenprofil"],["fib","Fibonacci"]];
+var TOOLS=[["hline","Horizontale"],["vline","Vertikale"],["trend","Trendlinie"],["ray","Strahl"],["rect","Viereck"],["zone","Zone"],["rr","CRV"],["vp","Volumenprofil"],["fib","Fibonacci"]];
 var COLS=["#f2c14e","#4fc3f7","#b39ddb","#e0605c","#35c47c","#ffffff"];
 var DRW={},D={tool:null,cur:null,sel:null,drag:null,id:1,allOpen:false};
 try{DRW=JSON.parse(localStorage.getItem("vtm-draw")||"{}");for(var _m in DRW)DRW[_m].forEach(function(d){if(d.id>=D.id)D.id=d.id+1})}catch(e){DRW={}}
 function saveD(){try{localStorage.setItem("vtm-draw",JSON.stringify(DRW))}catch(e){}BK.save()}
 function dl(){var k=curMk();return DRW[k]||(DRW[k]=[])}
-function ico(id){var p={hline:'<path d="M3 12h18"/>',vline:'<path d="M12 3v18"/>',trend:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',ray:'<path d="M4 19L21 6"/><circle cx="4" cy="19" r="1.6"/><path d="M17 5h4v4"/>',rect:'<rect x="4" y="7" width="16" height="10" rx="1"/>',zone:'<path d="M2 7h20M2 17h20"/><path d="M5 11h14" stroke-dasharray="2 3"/>',rrL:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 8.5v7h4.5"/>',rrS:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M14.3 9.2c-.4-.7-1.2-1.1-2.2-1.1-1.3 0-2.2.7-2.2 1.7 0 2.3 4.5 1.3 4.5 3.9 0 1.1-1 1.9-2.3 1.9-1.1 0-2-.5-2.4-1.3"/>',vp:'<path d="M4 5h6M4 9h10M4 13h14M4 17h8M4 21h5"/>',fib:'<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/><path d="M5 20L19 5" stroke-dasharray="2 3"/>'}[id];return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
+function ico(id){var p={hline:'<path d="M3 12h18"/>',vline:'<path d="M12 3v18"/>',trend:'<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',ray:'<path d="M4 19L21 6"/><circle cx="4" cy="19" r="1.6"/><path d="M17 5h4v4"/>',rect:'<rect x="4" y="7" width="16" height="10" rx="1"/>',zone:'<path d="M2 7h20M2 17h20"/><path d="M5 11h14" stroke-dasharray="2 3"/>',rr:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16"/><path d="M8 8.5l2-2 2 2M16 15.5l-2 2-2-2"/>',rrL:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 8.5v7h4.5"/>',rrS:'<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M14.3 9.2c-.4-.7-1.2-1.1-2.2-1.1-1.3 0-2.2.7-2.2 1.7 0 2.3 4.5 1.3 4.5 3.9 0 1.1-1 1.9-2.3 1.9-1.1 0-2-.5-2.4-1.3"/>',vp:'<path d="M4 5h6M4 9h10M4 13h14M4 17h8M4 21h5"/>',fib:'<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/><path d="M5 20L19 5" stroke-dasharray="2 3"/>'}[id];return '<svg viewBox="0 0 24 24">'+p+'</svg>'}
 function rgbaOf(h,a){var v=parseInt(h.slice(1),16);return "rgba("+(v>>16)+","+((v>>8)&255)+","+(v&255)+","+a+")"}
 function mkD(tool,t,p){
   var d={id:D.id++,col:COLS[0]};
   if(tool==="hline"){d.type="hline";d.pts=[{t:t,p:p}]}
   else if(tool==="vline"){d.type="vline";d.pts=[{t:t,p:p}]}
-  else if(tool==="rrL"||tool==="rrS"){d.type="rr";d.dir=tool==="rrL"?1:-1;d.pts=[{t:t,p:p},{t:t,p:p},{t:t,p:p-d.dir*2}]}
+  else if(tool==="rr"||tool==="rrL"||tool==="rrS"){d.type="rr";d.dir=tool==="rrS"?-1:1;d.auto=1;d.pts=[{t:t,p:p},{t:t,p:p},{t:t,p:p-d.dir*2}]}
   else{d.type=tool;d.pts=[{t:t,p:p},{t:t,p:p}];if(tool==="fib")d.ext=true}
   return d}
+/* CRV: nach dem Einstieg zuerst Ziel oder Stop? Wie outcome() der Station: Einstieg zählt, sobald eine Kerze den Preis handelt; danach die erste Kerze,
+   die Ziel oder Stop berührt. Beide in einer Kerze = „beide" (ohne feinere Kerzen nicht entscheidbar). */
+var RRM=new WeakMap();
+function rrOut(d){var n=candles.length;if(!n)return null;var P=d.pts,e=P[0].p,tp=P[1].p,sl=P[2].p,dir=d.dir,last=candles[n-1],key=[P[0].t,e,tp,sl,dir,n,last.t,last.h,last.l,CURCH&&CURCH.id].join("|");
+  var m=RRM.get(d);if(m&&m.k===key)return m.o;var o=null,t0=P[0].t,i,st=-1;
+  for(i=0;i<n;i++)if(candles[i].t+tfSec()*1000>t0){st=i;break}
+  if(st<0)o={r:"pend"};else{var en=null;
+    for(i=st;i<n;i++){var x=candles[i];if(en==null){if(x.l<=e&&x.h>=e)en=x.t;continue}
+      var T=dir>0?x.h>=tp:x.l<=tp,Sx=dir>0?x.l<=sl:x.h>=sl;if(!T&&!Sx)continue;o=T&&!Sx?{r:"tp",t:x.t,p:tp,et:en}:Sx&&!T?{r:"sl",t:x.t,p:sl,et:en}:{r:"both",t:x.t,p:e,et:en};break}
+    if(!o)o=en==null?{r:"pend"}:{r:"open",t:last.t,p:last.c,et:en}}
+  RRM.set(d,{k:key,o:o});return o}
 function rrFix(d){var e=d.pts[0].p,tp=d.pts[1],sl=d.pts[2];
   if(d.dir>0)tp.p=Math.max(tp.p,e+1);else tp.p=Math.min(tp.p,e-1);
   if(d.dir>0)sl.p=Math.min(sl.p,e-1);else sl.p=Math.max(sl.p,e+1)}
@@ -1733,13 +1745,18 @@ function drawDrawings(g,pw,ph,ps,bw){
     else if(d.type==="ray"){var dx=b.x-a.x,dy=b.y-a.y,k=dx===0&&dy===0?0:(Math.abs(dx)>.01?(pw*2-a.x)/Math.max(dx,.01):1e4);if(dx<=0)k=dx===0?1e4:(-pw)/dx;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.x+dx*k,a.y+dy*k);g.stroke()}
     else if(d.type==="rect"||d.type==="zone"){var x1=d.type==="zone"?0:Math.min(a.x,b.x),x2=d.type==="zone"?pw:(d.ext?pw:Math.max(a.x,b.x)),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y);
       g.fillStyle=rgbaOf(col,.16);g.fillRect(x1,y1,x2-x1,y2-y1);g.strokeRect(x1,y1,x2-x1,y2-y1)}
-    else if(d.type==="rr"){var e=P[0].p,tp=P[1].p,sl=P[2].p,xa=Math.min(a.x,b.x),xb=Math.max(a.x,b.x),w=Math.max(2,xb-xa),ye=a.y,yt2=G[1].y,ys=G[2].y;
-      g.fillStyle="rgba(53,196,124,.2)";g.fillRect(xa,Math.min(ye,yt2),w,Math.abs(yt2-ye));g.fillStyle="rgba(224,96,92,.2)";g.fillRect(xa,Math.min(ye,ys),w,Math.abs(ys-ye));
-      g.lineWidth=2;g.strokeStyle="#35c47c";g.beginPath();g.moveTo(xa,yt2);g.lineTo(xa+w,yt2);g.stroke();g.strokeStyle="#e0605c";g.beginPath();g.moveTo(xa,ys);g.lineTo(xa+w,ys);g.stroke();
-      g.strokeStyle=c.tx;g.lineWidth=1.6;g.beginPath();g.moveTo(xa,ye);g.lineTo(xa+w,ye);g.stroke();
+    else if(d.type==="rr"){var e=P[0].p,tp=P[1].p,sl=P[2].p,xa=Math.min(a.x,b.x),xb=Math.max(a.x,b.x),w=Math.max(2,xb-xa),ye=a.y,yt2=G[1].y,ys=G[2].y,cU=c.rrUp||"#e4e4ec",cD=c.rrDn||"#d65652";
+      /* (09.12.2026, Chris) wie die Station: verfolgt, ob zuerst Ziel oder Stop erreicht wurde; die Box läuft bis dahin nach rechts mit, Linie vom Einstieg zum Treffer */
+      var oc=rrOut(d),X0=V0.t2x;if(d.auto!==0&&oc&&oc.r!=="pend"&&X0){var xe=X0(oc.t)+V0.bw/2;if(isFinite(xe)){w=Math.max(40,xe-xa);xb=xa+w}}
+      g.fillStyle=rgbaOf(cU,oc&&oc.r==="tp"?.3:.17);g.fillRect(xa,Math.min(ye,yt2),w,Math.abs(yt2-ye));g.fillStyle=rgbaOf(cD,oc&&oc.r==="sl"?.3:.17);g.fillRect(xa,Math.min(ye,ys),w,Math.abs(ys-ye));
+      g.lineWidth=2;g.strokeStyle=cU;g.beginPath();g.moveTo(xa,yt2);g.lineTo(xa+w,yt2);g.stroke();g.strokeStyle=cD;g.beginPath();g.moveTo(xa,ys);g.lineTo(xa+w,ys);g.stroke();
+      g.strokeStyle=c.mu;g.lineWidth=1.4;g.beginPath();g.moveTo(xa,ye);g.lineTo(xa+w,ye);g.stroke();
+      if(oc&&oc.r!=="pend"&&X0){var ex=X0(oc.t)+V0.bw/2,ey=Y(oc.p),enx=X0(oc.et)+V0.bw/2,ocol=oc.r==="tp"?cU:oc.r==="sl"?cD:c.mu;
+        if(isFinite(ex)&&isFinite(enx)){g.setLineDash([4,3]);g.strokeStyle=ocol;g.lineWidth=1.5;g.beginPath();g.moveTo(enx,ye);g.lineTo(ex,ey);g.stroke();g.setLineDash([]);g.beginPath();g.arc(ex,ey,3.5,0,6.2832);g.fillStyle=ocol;g.fill()}}
       var tT=Math.round((tp-e)*d.dir),sT=Math.round((e-sl)*d.dir),R=sT?Math.abs(tT/sT):0;
       var ty=(d.dir>0?yt2+9:yt2-9),sy=(d.dir>0?ys-9:ys+9);
-      lbl(g,"TP "+tkT(tT)+" · "+money(tT),xa+4,ty,"#35c47c");lbl(g,"SL "+tkT(-sT)+" · "+money(-sT),xa+4,sy,"#e0605c");lbl(g,"CRV "+R.toFixed(1).replace(".",","),xa+4,ye+(d.dir>0?-9:9),c.tx)}
+      lbl(g,"TP "+tkT(tT)+" · "+money(tT),xa+4,ty,cU);lbl(g,"SL "+tkT(-sT)+" · "+money(-sT),xa+4,sy,cD);lbl(g,"CRV "+R.toFixed(1).replace(".",",")+(d.dir>0?" · Long":" · Short"),xa+4,ye+(d.dir>0?-9:9),c.tx);
+      if(oc&&oc.r!=="pend"&&w>=96){var msg={tp:"✓ Ziel erreicht",sl:"✕ Stop erreicht",both:"? beide in einer Kerze",open:"offen"}[oc.r];lbl(g,msg,xa+w-4,oc.r==="sl"?ys+d.dir*-1*-12:yt2-d.dir*12,oc.r==="tp"?cU:oc.r==="sl"?cD:c.mu,"right")}}
     else if(d.type==="vp"){var t1=Math.min(P[0].t,P[1].t),t2=Math.max(P[0].t,P[1].t),tms=tfSec()*1000,n=candles.length,ia=Math.max(0,Math.ceil(t2i(candles,t1,n,tms,V0.baseT))),ib=Math.min(n-1,Math.floor(t2i(candles,t2,n,tms,V0.baseT)));
       var xa2=Math.min(a.x,b.x),xb2=Math.max(a.x,b.x);g.strokeStyle=rgbaOf(col,.6);g.setLineDash([4,4]);g.lineWidth=1;g.strokeRect(xa2,2,xb2-xa2,ph-4);g.setLineDash([]);
       if(ib>=ia){var agg={},j,aa,tot=0,mxv=0,pc=0,keys,bin=1;
@@ -1764,7 +1781,7 @@ var api0x={
   dstart:function(p){var q=dpt(p),t=D.tool;var d=mkD(t,q.t,Math.round(q.p));dl().push(d);D.cur=d;D.sel=d.id;renderDUI();draw()},
   dmove:function(p){var q=dpt(p),d;
     if(D.cur){d=D.cur;var i=d.type==="hline"||d.type==="vline"?0:d.type==="rr"?1:1;
-      if(d.type==="hline"||d.type==="vline")setH(d,0,q.t,q.p);else if(d.type==="rr"){setH(d,1,q.t,q.p);d.pts[2].p=Math.round(d.pts[0].p-(d.pts[1].p-d.pts[0].p)/2);rrFix(d)}else setH(d,1,q.t,q.p)}
+      if(d.type==="hline"||d.type==="vline")setH(d,0,q.t,q.p);else if(d.type==="rr"){var qp=Math.round(q.p);if(qp!==d.pts[0].p)d.dir=qp>d.pts[0].p?1:-1;setH(d,1,q.t,q.p);d.pts[2].p=Math.round(d.pts[0].p-(d.pts[1].p-d.pts[0].p)/2);rrFix(d)}else setH(d,1,q.t,q.p)}
     else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{var dt=q.t-D.drag.last.t,dp=q.p-D.drag.last.p;D.drag.last=q;
       d.pts.forEach(function(pt){if(d.type!=="hline"&&d.type!=="zone")pt.t+=dt;if(d.type!=="vline")pt.p+=dp});}}
     draw()},
@@ -2245,7 +2262,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #25</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #26</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2789,7 +2806,7 @@ $("mkSel").addEventListener("change",function(){
   if(!LIVEM&&(Pz.qty||orders.length)){toast("Erst Position schließen und Orders löschen");this.value=MKT.n;return}/* live: Position bleibt bei Rithmic, je Markt gespiegelt */
   var ac=activeChart();if(ac)ac.mkt=this.value;setMarket(this.value);toast("Markt gewechselt: "+MKT.n+(liveQ(this.value)?" (Rithmic live)":rithLive()?" (Kurse werden geladen)":" (nicht verbunden)"));
 });
-try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
+try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;if(S.heat&&typeof S.heat==="object")for(var _h in S.heat)if(_h in heat)heat[_h]=S.heat[_h];if(!S.m24){heat.bline=false;S.m24=1}favMig();if(S.qty)ui.qty=Math.max(1,Math.min(MAXC,+S.qty||1))}catch(e){}
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
