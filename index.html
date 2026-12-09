@@ -951,6 +951,24 @@ function gapMerge(ch,rows,tk,ts){var T=ts*1000,bk={},ord=[],nowB=Math.floor(Date
   if(ins){cs.sort(function(x,y){return x.t-y.t});ch.cur=cs[cs.length-1];ch.baseT=ch.cur.t;
     PANES.forEach(function(pn){if(pn.chart===ch&&pn.V&&pn.V.vEnd>=len0-1.5)pn.V.vEnd+=ins})}
   return ins}
+/* (09.12.2026, Chris) Position wird flat: übrige Ausstiegs-Orders wegräumen und Alarm bei Stop-Loss / Take-Profit. Läuft nur bei offener App –
+   bei gesperrtem iPhone schützt die Bracket-Verknüpfung (OCO) bei Rithmic. */
+var PW={st:null,q:{}};
+function posWatch(){var st=RITH.state();if(!st||!st.positions||!st.pnlReady)return;var cur={};
+  Object.keys(st.positions).forEach(function(a){var l=st.positions[a]||{};Object.keys(l).forEach(function(sy){var q=Number(l[sy].qty)||0;if(q)cur[a+"|"+sy]=q})});
+  if(PW.st!==st){PW.st=st;PW.q=cur;return}
+  Object.keys(PW.q).forEach(function(k){if(cur[k])return;var prev=PW.q[k],i=k.indexOf("|"),a=k.slice(0,i),sy=k.slice(i+1);
+    setTimeout(function(){try{RITH.ORD.cleanExits({account:a,symbol:sy,closeSide:prev>0?2:1,live:true}).then(function(r){if(r&&r.n&&!r.dry)toast(r.n+" übrige Order(s) "+sy+" gelöscht (Position flat)")}).catch(function(){})}catch(e){}},2500);
+    setTimeout(function(){flatAlarm(a,sy,prev)},700)});
+  PW.q=cur}
+var ALA={ac:null};
+document.addEventListener("pointerdown",function(){try{if(!ALA.ac){var AC=window.AudioContext||window.webkitAudioContext;if(AC)ALA.ac=new AC()}if(ALA.ac&&ALA.ac.state!=="running")ALA.ac.resume()}catch(e){}},{passive:true});
+function beep(hi){var ac=ALA.ac;if(!ac)return;try{[0,.22,.44].forEach(function(d){var o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=hi?1175:523;gn.gain.setValueAtTime(.0001,ac.currentTime+d);gn.gain.exponentialRampToValueAtTime(.35,ac.currentTime+d+.02);gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d+.18);o.connect(gn);gn.connect(ac.destination);o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.2)})}catch(e){}}
+function flatAlarm(a,sy,prev){if(S.cc&&S.cc.alarm===false)return;var x=null;try{x=RITH.ORD.lastExit(a,sy)}catch(e){}
+  var kind=x&&x.pt===4?"Stop-Loss":x&&x.pt===1?"Take-Profit":"Position geschlossen",px=x&&x.px?" @ "+x.px.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+  var acc=a.length>4?"…"+a.slice(-4):a,txt=kind+" · "+sy+" "+(prev>0?"Long ":"Short ")+Math.abs(prev)+px+" · Konto "+acc;
+  toast(txt);beep(kind==="Take-Profit");try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  try{if(window.Notification&&Notification.permission==="granted"){if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(function(r){r.showNotification("VT "+kind,{body:txt,tag:"vt-"+Date.now()})});else new Notification("VT "+kind,{body:txt})}}catch(e){}}
 function hasT(cs,n){return n>0&&cs[0]&&cs[0].t!=null&&cs[n-1]&&cs[n-1].t!=null}
 function cT(i,n,ts){var b=candles[i];return b&&b.t!=null?b.t:V0.baseT-(n-1-i)*ts}
 function t2i(cs,t,n,tsm,bt){if(!hasT(cs,n))return (n-1)-(bt-t)/tsm;if(t>=cs[n-1].t)return n-1+(t-cs[n-1].t)/tsm;if(t<=cs[0].t)return (t-cs[0].t)/tsm;
@@ -2361,6 +2379,9 @@ function sxHandle(b){
     if(t==="feedFixed"){S.feedFixed=S.feedFixed===false;return true}
     if(t==="autoLogin"){S.autoLogin=S.autoLogin===false;return true}
     if(t==="ccsess"){ccO().sess=!ccO().sess;draw();return true}
+    if(t==="ccalarm"){ccO().alarm=ccO().alarm===false;return true}
+    if(t==="ccnotif"){try{Notification.requestPermission().then(function(){renderSettings()})}catch(e){toast("Mitteilungen nicht möglich")}return false}
+    if(t==="ccalt"){toast("Take-Profit · Test-Alarm");beep(true);try{if(window.Notification&&Notification.permission==="granted")new Notification("VT Test-Alarm",{body:"So sieht der Alarm bei Stop-Loss / Take-Profit aus."})}catch(e){}return false}
     if(t==="ccsd"){ccO().sd=!ccO().sd;draw();return true}
     if(t==="ccreset"){var c0=ccO();delete c0.up;delete c0.dn;delete c0.bg;delete c0.sc;THC.k="";draw();toast("Farben wie im Design");return true}
     if(t==="miniAuto"){S.miniAuto=!S.miniAuto;try{if(MP.pipe&&MP.pipe.rec&&MP.pipe.rec.state!=="inactive")MP.pipe.rec.stop()}catch(e){}try{MP.ac&&MP.ac.close()}catch(e){}clearInterval(MP.live);if(MP.v){try{MP.v.pause()}catch(e){}if(MP.v.parentNode)MP.v.parentNode.removeChild(MP.v)}MP.v=null;MP.ac=null;MP.pipe=null;MP.ready=false;miniSetup();toast(S.miniAuto?"Automatik an – jetzt einmal irgendwo tippen":"Automatik aus");return true}
@@ -2462,13 +2483,17 @@ function renderSettings(){
   if(CC.sess){h+=row("Farbe der Sessionlinie",cin("sc",T0.mu));h+=row("Gestrichelt",tog("ccsd",!!CC.sd));
     h+='<div class="srow" style="display:block"><span>Deckkraft der Sessionlinie</span><b id="ccsov" style="float:right">'+(CC.so!=null?CC.so:35)+' %</b><input type="range" data-ccr="so" min="5" max="100" step="5" value="'+(CC.so!=null?CC.so:35)+'" style="width:100%;margin-top:8px"></div>'}
   h+='<div style="text-align:right;padding:6px 0"><button class="chip" data-tg="ccreset">Farben wie im Design</button></div>';
+  var nst=!window.Notification?"Mitteilungen gibt es hier nicht (am iPhone nur in der App vom Home-Bildschirm)":Notification.permission==="granted"?"Mitteilungen erlaubt":Notification.permission==="denied"?"Mitteilungen in den iOS-Einstellungen blockiert":"Mitteilungen noch nicht erlaubt";
+  h+=row("Alarm bei Stop-Loss / Take-Profit",tog("ccalarm",CC.alarm!==false),"Ton, Meldung und – wenn erlaubt – eine Mitteilung, sobald eine Position durch Stop oder Ziel geschlossen wird. Nur solange die App offen ist. "+nst+".");
+  if(CC.alarm!==false&&window.Notification&&Notification.permission==="default")h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="ccnotif">Mitteilungen erlauben</button></div>';
+  if(CC.alarm!==false)h+='<div style="text-align:right;padding:2px 0 6px"><button class="chip" data-tg="ccalt">Alarm testen</button></div>';
   h+=head("Mini-Player");
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
   if(S.mini)h+=row("Automatisch beim Wegwischen",tog("miniAuto",!!S.miniAuto),"Versuch: Safari öffnet den Mini-Player beim Wegwischen selbst und schließt ihn, wenn du zurückkommst. Dafür läuft ein stummer Ton-Kanal mit, der Musik oder Podcasts anhalten kann.");
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #50</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #51</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2771,7 +2796,9 @@ function breakEven(b){return Promise.resolve().then(function(){var c=connOf(b.ac
   var lead=Math.round((last-px)/M.tick)*(long?1:-1);if(lead<1)throw coded("be","Kurs "+last+" ist nicht über den Break-even-Stop "+px+" hinaus ("+(long?"Long":"Short")+") – der Stop würde sofort auslösen. Nichts verschoben.");
   var closeSide=long?2:1,stops=openBaskets(c,b.account).map(function(id){return{id:id,w:workingOrder(c,b.account,id)}}).filter(function(x){return x.w&&x.w.ptype===PT_STOPM&&x.w.symbol===pos.symbol&&x.w.side===closeSide});
   var what="BREAK EVEN"+(plus?" +"+plus:"")+" "+pos.symbol+" "+(long?"+":"")+pos.qty+" · Stop → "+px+" · Konto "+b.account+" · "+(stops.length?stops.length+" Stop(s) verschieben":"neuer Stop");
+  if(!stops.length)throw coded("nostop","Kein Stop im Markt – Break-Even legt keinen einzelnen Stop an (der wäre nicht mit dem Ziel verknüpft). Erst einen Stop über das Bracket setzen. Nichts gesendet.");
   if(b.live!==true){olog(c,"PROBE "+what);return{ok:true,dry:true,would:what}}
+  /* (09.12.2026, Chris) kein einzelner neuer Stop mehr: der wäre nicht mit dem Ziel verknüpft und könnte nach dem Ziel einen neuen Einstieg auslösen */
   if(stops.length){olog(c,"SENDE 314×"+stops.length+" "+what);return Promise.allSettled(stops.map(function(x){return c.order.request({template_id:314,window_name:WINDOW,fcm_id:c.st.info.fcm,ib_id:c.st.info.ib,account_id:b.account,basket_id:x.id,symbol:x.w.symbol,exchange:x.w.exchange||M.exchange,quantity:Math.max(1,(x.w.qty||1)-(x.w.filled||0)),price_type:PT_STOPM,trigger_price:px,manual_or_auto:1},{all:true,timeout:15000,gate:GATE})})).then(function(r){
     var bad=r.filter(function(x){return x.status==="rejected"}).map(function(x){return x.reason.message});olog(c,bad.length?"FEHLER "+bad.join(" | "):"OK 314×"+stops.length);if(bad.length)throw coded("rithmic","Break even: "+(stops.length-bad.length)+" von "+stops.length+" Stops verschoben – Rithmic lehnt ab: "+bad.join(" | "));return{ok:true,sent:what}})}
   var qty=Math.abs(pos.qty);if(qty>MAXQ)throw coded("qty","Position "+qty+" ist größer als "+MAXQ+" – kein Stop gesendet.");var now=Date.now();if(now-(lastNew[b.account]||0)<MINGAP)throw coded("gap","Gerade eben ging schon eine Order – nichts gesendet.");
@@ -2845,7 +2872,17 @@ function cpTick(){if(!CP.on)return;var c=CONN;if(!c||c.st.state!=="connected"){c
   if(CP.wait||Object.keys(CP.pend).length||Date.now()-CP.lastFill<4000){CP.driftAt=0;return}
   var off=cpDrift(c);if(!off.length){CP.driftAt=0;return}if(!CP.driftAt){CP.driftAt=Date.now();return}
   if(Date.now()-CP.driftAt>3000)cpStop("Positionen weichen ab ("+off.join("; ")+"). Bitte selbst angleichen.")}
-var ORD={limit:function(b){return newOrder(b,false)},market:function(b){return newOrder(b,true)},cancel:cancelOrder,move:moveOrder,cancelAll:cancelAll,closeAll:closeAll,breakEven:breakEven};
+/* Nach Flat übrig gebliebene Ausstiegs-Orders (Stop/Limit auf der Schließen-Seite) dieses Kontrakts löschen – z. B. ein einzelner Stop neben einem Bracket-Ziel */
+function cleanExits(b){return Promise.resolve().then(function(){var c=connOf(b.account),ps=c.st.positions[b.account]||{};if(ps[b.symbol]&&ps[b.symbol].qty)return{n:0};
+  var ids=openBaskets(c,b.account).filter(function(id){var w=workingOrder(c,b.account,id);return w&&w.symbol===b.symbol&&w.side===b.closeSide&&(w.ptype===PT_STOPM||w.ptype===PT_LIMIT)});
+  if(!ids.length)return{n:0};var what="Aufräumen nach Flat "+b.symbol+" · "+ids.length+" Order(s) · Konto "+b.account;if(b.live!==true){olog(c,"PROBE "+what);return{n:ids.length,dry:true}}
+  olog(c,"SENDE 316×"+ids.length+" "+what);return Promise.allSettled(ids.map(function(id){return c.order.request({template_id:316,window_name:WINDOW,fcm_id:c.st.info.fcm,ib_id:c.st.info.ib,account_id:b.account,basket_id:id,manual_or_auto:1},{all:true,timeout:15000,gate:GATE})})).then(function(r){
+    var ok=r.filter(function(x){return x.status==="fulfilled"}).length;olog(c,"OK 316×"+ok+" von "+ids.length);return{n:ok}})})}
+/* letzte Ausführung eines Kontrakts auf einem Konto: Preis und Order-Art (Stop / Limit / Markt) */
+function lastExit(account,symbol){var st=CONN&&CONN.st;if(!st)return null;var L=st.orders,f=null,i;for(i=L.length-1;i>=0;i--){var g=L[i].f||{};if(String(g[154008]||"")===account&&String(g[110100]||"")===symbol&&(g[120001]==="fill"||g[153625]===5)){f=g;break}}
+  if(!f)return null;var bk=String(f[110300]||""),pt=0;for(i=L.length-1;i>=0;i--){var h=L[i].f||{};if(String(h[110300]||"")===bk&&Number(h[112008])>0){pt=Number(h[112008]);break}}
+  return{px:Number(f[110307])||0,pt:pt}}
+var ORD={cleanExits:cleanExits,lastExit:lastExit,limit:function(b){return newOrder(b,false)},market:function(b){return newOrder(b,true)},cancel:cancelOrder,move:moveOrder,cancelAll:cancelAll,closeAll:closeAll,breakEven:breakEven};
 
 /* ---------- offene Orders aus den Meldungen (wie rithOrders der Station) ---------- */
 var GONE_STATUS=/complete|cancel|reject|filled/i,GONE_REPORT=/^(cancel|reject|not_modified_cancel)$/i;
@@ -2948,7 +2985,7 @@ var SPP=0;function splash(on,txt,pct){var e=$("vtSplash");if(!e)return;var bar=e
 function silentLogin(c,why){var a=acctById(c.id);if(!a){splash(false);return}var g0=RITH.gatewayByName(c.gw);if(!g0){splash(false);openLogin(c.id);return}
   LGS={id:c.id,feed:"Rithmic",sys:c.sys,user:c.user,url:"",gw:c.gw,auto:why,rem:!!SAVED[c.id]};splash(true,why==="zurück"?"Verbinde wieder mit Rithmic …":"Verbinde mit Rithmic …",10);var cr=setInterval(function(){if(SPP<45)splash(true,null,SPP+2);else clearInterval(cr)},300);var pw=c.pw;c=Object.assign({},c);delete c.pw;
   var to=setTimeout(function(){splash(false)},45000);
-  RITH.connect({uri:g0.uri,user:c.user,password:pw,system:c.sys},{change:function(){if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){
+  RITH.connect({uri:g0.uri,user:c.user,password:pw,system:c.sys},{change:function(){posWatch();if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){
     clearInterval(cr);rithOk(st,c.id,c.gw,c.sys,c.user,pw,!!SAVED[c.id],null,true);pw=null;splash(true,"Lade Chart …",50);var t0=Date.now();
     (function wait(){var ch=activeChart();if((ch&&ch.live&&!ch.loading)||Date.now()-t0>20000){clearTimeout(to);splash(true,"Fertig",100);setTimeout(function(){splash(false)},250);return}splash(true,null,Math.min(95,50+(Date.now()-t0)/200));setTimeout(wait,250)})()},
   function(e){pw=null;clearInterval(cr);clearTimeout(to);splash(false);openLogin(LGS.id);LGS.user=c.user;LGS.sys=c.sys;LGS.gw=c.gw;renderLogin(String(e.message||e)+" (automatische Anmeldung)")})}
@@ -2973,7 +3010,7 @@ $("lgc").addEventListener("click",function(e){
       if(!gn){renderLogin("Bitte ein Rithmic-Gateway wählen.");return}
       if(!sy){renderLogin("Bitte das Rithmic-System angeben (z. B. Apex oder Rithmic Test).");return}
       var g0=RITH.gatewayByName(gn);var cid=LGS.id,remW=$("lgrem")?$("lgrem").checked:false,pwS=remW?pw0:null;LGS.rem=remW;renderLogin("",true);
-      RITH.connect({uri:g0.uri,user:u0,password:pw0,system:sy},{change:function(){if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){rithOk(st,cid,gn,sy,u0,pw0,remW,pwS);pw0=null;pwS=null}).catch(function(e){pw0=null;pwS=null;renderLogin(String(e.message||e)+(LGS.auto?" (automatische Anmeldung)":""))});return}
+      RITH.connect({uri:g0.uri,user:u0,password:pw0,system:sy},{change:function(){posWatch();if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){rithOk(st,cid,gn,sy,u0,pw0,remW,pwS);pw0=null;pwS=null}).catch(function(e){pw0=null;pwS=null;renderLogin(String(e.message||e)+(LGS.auto?" (automatische Anmeldung)":""))});return}
     var u=$("lgu").value.trim(),pw=$("lgp").value,url=$("lgw").value.trim();LGS.user=u;LGS.url=url;
     if(!u||!pw){renderLogin("Bitte Benutzername und Passwort eingeben.");$("lgu").value=u;return}
     if(!url){renderLogin("Bitte die Gateway-Adresse angeben.");return}
