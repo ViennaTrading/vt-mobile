@@ -778,17 +778,37 @@ function liveTick(){var q=liveQ(SIMK),on=!!q;
 /* jeder echte Trade von Rithmic: Kerze fortschreiben (neue Kerze nach Börsenzeit), Footprint, Orderflow */
 /* (09.12.2026, Chris) Footprint-Verlauf wie die Station: die einzelnen Trades des laufenden Tages (ab 0:00 Wien) bis zum ersten
    Live-Trade dieser Verbindung von Rithmic holen; danach baut rithTrade weiter. Ältere Tage bleiben ohne Footprint. */
-var RT0={},TRP={};
-function trLoad(root){var st=RITH.state();if(!st||st.state!=="connected")return Promise.reject(new Error("nicht verbunden"));var key=root+"|"+(st.info&&st.info.since||"");RT0[root]=RT0[root]&&RT0[root].k===key?RT0[root]:null;
-  if(TRP[root]&&TRP[root].key===key)return TRP[root].p;var nd=new Date(),from=Math.floor(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime()/1000),to=Math.floor((RT0[root]&&RT0[root].t||Date.now())/1000);
-  var T={key:key,from:from*1000,to:to*1000,ms:new Float64Array(65536),px:new Float64Array(65536),ask:new Float32Array(65536),bid:new Float32Array(65536),n:0};TRP[root]=T;toast("Footprint: lade die Trades von heute ("+root+") …");
-  T.p=RITH.tradesReplay(root,from,to,function(a){var need=T.n+a.length/4;if(need>T.ms.length){var cap=T.ms.length;while(cap<need)cap*=2;["ms","px","ask","bid"].forEach(function(k){var o=T[k],nw=new o.constructor(cap);nw.set(o.subarray(0,T.n));T[k]=nw})}
-    for(var i=0;i<a.length;i+=4){T.ms[T.n]=a[i];T.px[T.n]=a[i+1];T.ask[T.n]=a[i+2];T.bid[T.n]=a[i+3];T.n++}}).then(function(n){T.done=true;toast("Footprint: "+Math.round(n).toLocaleString("de-AT")+" Trades von heute ("+root+")");return T},function(e){delete TRP[root];throw e});
-  return T.p}
-function trApply(ch){if(!ch.live||ch.type==="tpo")return;var root=liveBase(ch.mkt);if(!root)return;
-  trLoad(root).then(function(T){if(!ch.live||liveBase(ch.mkt)!==root)return;var tk=MK[ch.mkt].tick,ts=tfOf(ch)*1000,idx={};ch.candles.forEach(function(c,i){idx[c.t]=c});
-    var add={};for(var i=0;i<T.n;i++){var t0=Math.floor(T.ms[i]/ts)*ts,c=idx[t0];if(!c||c.rp)continue;var k=Math.round(T.px[i]/tk),f=c.fp[k]||(c.fp[k]=[0,0]);f[0]+=T.bid[i];f[1]+=T.ask[i];add[t0]=c}
-    Object.keys(add).forEach(function(t){var c=add[t];c.rp=true;delete c.vd});PANES.forEach(function(pn){pn.hc=null});draw()}).catch(function(e){toast("Footprint-Verlauf: "+e.message)})}
+var RT0={},TRP={},TRPRE=null;
+/* (09.12.2026, Chris: „Volumen in den Kerzen schneller") 1. Trades von heute in IndexedDB „vtm-trades" – beim nächsten Öffnen kommt nur
+   der Rest seit dem letzten Mal von Rithmic. 2. Neueste zuerst: die letzten 20 Minuten, dann in 2-Stunden-Stücken zurück bis 0:00;
+   jedes Stück geht sofort in die Kerzen. 3. Danach im Hintergrund die anderen Märkte (ES, NQ, CL). */
+var TRDB=(function(){var dbp=null;function db(){if(!dbp)dbp=new Promise(function(res,rej){try{var r=indexedDB.open("vtm-trades",1);r.onupgradeneeded=function(){r.result.createObjectStore("k")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return dbp}
+  return{get:function(root){return db().then(function(d){return new Promise(function(res){var q=d.transaction("k").objectStore("k").get(root);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}})}).catch(function(){return null})},
+    put:function(root,v){return db().then(function(d){d.transaction("k","readwrite").objectStore("k").put(v,root)}).catch(function(){})}}})();
+function trLoad(root,quiet){var st=RITH.state();if(!st||st.state!=="connected")throw new Error("nicht verbunden");var key=root+"|"+(st.info&&st.info.since||"");RT0[root]=RT0[root]&&RT0[root].k===key?RT0[root]:null;
+  if(TRP[root]&&TRP[root].key===key)return TRP[root];var nd=new Date(),from=Math.floor(new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime()/1000),to=Math.floor((RT0[root]&&RT0[root].t||Date.now())/1000);
+  var T={key:key,from:from*1000,cap:65536,n:0,ch:[],ls:[],done:false};["ms","px","ask","bid"].forEach(function(k){T[k]=new (k==="ms"?Uint32Array:Float32Array)(T.cap)});TRP[root]=T;var last=0,t0=Date.now();
+  function grow(need){if(need<=T.cap)return;var cap=T.cap;while(cap<need)cap*=2;["ms","px","ask","bid"].forEach(function(k){var o=T[k],nw=new o.constructor(cap);nw.set(o.subarray(0,T.n));T[k]=nw});T.cap=cap}
+  function push(a){grow(T.n+a.length/4);for(var i=0;i<a.length;i+=4){T.ms[T.n]=a[i]-T.from;T.px[T.n]=a[i+1];T.ask[T.n]=a[i+2];T.bid[T.n]=a[i+3];T.n++}}
+  function chunk(){if(T.n>last){T.ch.push({a:last,b:T.n});last=T.n;T.ls.slice().forEach(function(f){try{f()}catch(e){}})}}
+  if(!quiet)toast("Footprint: lade die Trades von heute ("+root+") …");
+  T.p=TRDB.get(root).then(function(c){var lo=from;
+    if(c&&c.day===from&&c.end>from&&c.end<=to&&c.n>0){grow(c.n);T.ms.set(c.ms);T.px.set(c.px);T.ask.set(c.ask);T.bid.set(c.bid);T.n=c.n;lo=c.end;chunk()}
+    var wins=[],hi=to,w=1200;while(hi>lo){var a=Math.max(lo,hi-w);wins.push([a,hi]);hi=a;w=7200}
+    return wins.reduce(function(pr,wi){return pr.then(function(){if(TRP[root]!==T)throw new Error("abgebrochen");return RITH.tradesReplay(root,wi[0],wi[1]-1,push).then(chunk)})},Promise.resolve())
+  }).then(function(){var r0=RT0[root];if(r0&&r0.k===key){var t1=Math.floor(r0.t/1000);if(t1>to+1)return RITH.tradesReplay(root,to,t1-1,push).then(function(){chunk();to=t1})}}).then(function(){
+    T.done=true;TRDB.put(root,{day:from,end:to,n:T.n,ms:T.ms.slice(0,T.n),px:T.px.slice(0,T.n),ask:T.ask.slice(0,T.n),bid:T.bid.slice(0,T.n)});
+    if(!quiet)toast("Footprint: "+T.n.toLocaleString("de-AT")+" Trades von heute ("+root+") in "+Math.max(1,Math.round((Date.now()-t0)/1000))+" s");return T},function(e){if(TRP[root]===T)delete TRP[root];throw e});
+  return T}
+function trPreload(first){var st=RITH.state();if(!st||st.state!=="connected")return;var sk=st.info&&st.info.since||1;if(TRPRE===sk)return;TRPRE=sk;
+  var L=["ES","NQ","CL"].filter(function(r){return r!==first&&st.quotes[r]&&st.quotes[r].contract});
+  L.reduce(function(pr,r){return pr.then(function(){var s2=RITH.state();if(!s2||s2.state!=="connected")throw 0;return trLoad(r,true).p.catch(function(){})})},Promise.resolve()).catch(function(){})}
+function trApply(ch){if(!ch.live||ch.type==="tpo")return;var root=liveBase(ch.mkt);if(!root)return;var T;try{T=trLoad(root)}catch(e){toast("Footprint-Verlauf: "+e.message);return}
+  var gen=ch.gen,tk=MK[ch.mkt].tick,ts=tfOf(ch)*1000,idx={},done={};ch.candles.forEach(function(c){if(!c.rp)idx[c.t]=c});
+  function ap(){if(ch.gen!==gen||!ch.live||liveBase(ch.mkt)!==root||TRP[root]!==T){var k=T.ls.indexOf(ap);if(k>=0)T.ls.splice(k,1);return}
+    var add={},any=false;T.ch.forEach(function(cu,ci){if(done[ci])return;done[ci]=1;for(var i=cu.a;i<cu.b;i++){var ms=T.ms[i]+T.from,t0=Math.floor(ms/ts)*ts,c=idx[t0];if(!c)continue;var k=Math.round(T.px[i]/tk),f=c.fp[k]||(c.fp[k]=[0,0]);f[0]+=T.bid[i];f[1]+=T.ask[i];add[t0]=c;any=true}});
+    if(!any)return;Object.keys(add).forEach(function(t){var c=add[t];c.rp=true;delete c.vd});PANES.forEach(function(pn){pn.hc=null});draw()}
+  T.ls.push(ap);ap();T.p.then(function(){var k=T.ls.indexOf(ap);if(k>=0)T.ls.splice(k,1);trPreload(root)},function(e){if(String(e&&e.message)!=="abgebrochen")toast("Footprint-Verlauf: "+(e&&e.message||e))})}
 function rithTrade(root,m){var _st=RITH.state(),_k=root+"|"+(_st&&_st.info&&_st.info.since||"");if(!RT0[root]||RT0[root].k!==_k)RT0[root]={k:_k,t:Date.now()-1000};var px0=+m.trade_price,sz=Number(m.trade_size)||1,side=m.aggressor===1?"B":m.aggressor===2?"S":null,ms=m.ssboe?m.ssboe*1000+Math.floor((Number(m.usecs)||0)/1000):Date.now();
   CHS.forEach(function(ch){if(!ch.live||ch.loading&&!ch.cur||liveBase(ch.mkt)!==root)return;var mk=MK[ch.mkt],px=Math.round(px0/mk.tick),c=ch.cur;
     if(ch.type==="tpo"){var dt=new Date(ms),mid=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime();if(!c||mid>c.t){c=mkDay(mid);c.o=px;c.h=px;c.l=px;ch.candles.push(c);ch.cur=c;ch.baseT=mid}
@@ -2135,7 +2155,7 @@ function renderSettings(){
   h+=row("Max. Kontrakte","<b>"+MAXC+"</b>");
   h+=row("Close-Countdown","<b>22:15</b>");
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #22</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #23</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
