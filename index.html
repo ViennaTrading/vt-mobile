@@ -642,14 +642,16 @@ function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:o
 /* Seiten-Zoom sperren (09.12.2026, Chris): Safari zoomt trotz maximum-scale per Zwei-Finger-Geste oder Doppeltipp in die Seite.
    Gesten-Ereignisse von Safari abfangen (die Charts arbeiten mit Pointer-Ereignissen und bleiben zoombar), Doppeltipp-Zoom und Zwei-Finger-Bewegung außerhalb der Charts unterbinden,
    und falls die Seite doch vergrößert ist, auf 1 zurücksetzen. */
-(function(){function stop(e){e.preventDefault()}["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,stop,{passive:false})});
-  document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1){var t=e.target;if(!(t&&t.tagName==="CANVAS"))e.preventDefault()}},{passive:false});
-  function unzoom(){var vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;var m=document.getElementById("vpmeta");if(!m)return;var c=m.getAttribute("content");m.setAttribute("content",c.replace("maximum-scale=1","maximum-scale=1.01"));setTimeout(function(){m.setAttribute("content",c);window.scrollTo(0,0)},60)}
+(function(){function zoomed(){var vv=window.visualViewport;return !!(vv&&vv.scale>1.02)}
+  /* ist die Seite doch vergrößert, darf man sie mit zwei Fingern wieder verkleinern (sonst säße man fest) */
+  function stop(e){if(zoomed()&&(e.type!=="gesturechange"||e.scale<1))return;e.preventDefault()}["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,stop,{passive:false})});
+  document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1&&!zoomed()){var t=e.target;if(!(t&&t.tagName==="CANVAS"))e.preventDefault()}},{passive:false});
+  function unzoom(){var vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;var m=document.getElementById("vpmeta");if(!m)return;var c=m.getAttribute("content");m.setAttribute("content","width=device-width,initial-scale=1.0001,maximum-scale=1.0001,user-scalable=no,viewport-fit=cover");setTimeout(function(){m.setAttribute("content",c);window.scrollTo(0,0);document.body.scrollTop=0;setTimeout(function(){if(zoomed())toast("Seite vergrößert – mit zwei Fingern zusammenziehen")},400)},80)}
   if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){clearTimeout(unzoom.t);unzoom.t=setTimeout(unzoom,350)});
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #53");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("9.12. #54");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2508,7 +2510,7 @@ function renderSettings(){
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #53</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #54</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2647,7 +2649,7 @@ function connect(o,hooks){
     pw=null;c.login=login;return orderPlant.request({template_id:300}).then(function(li){c.li=li;
       return orderPlant.request({template_id:302,fcm_id:login.fcm_id||li.fcm_id,ib_id:login.ib_id||li.ib_id,user_type:li.user_type==null?3:li.user_type},{multi:true}).then(function(list){
         st.info={since:Date.now(),system:o.system,gateway:o.uri,fcm:login.fcm_id||li.fcm_id||"",ib:login.ib_id||li.ib_id||"",userType:li.user_type,maxOrder:li.op_max_session_count,maxData:li.tp_max_session_count};
-        st.accounts=list.filter(function(a){return a.template_id===303||a.account_id}).map(function(a){return{id:a.account_id||"",name:a.account_name||"",currency:a.account_currency||"",lossLimit:a.loss_limit||""}});
+        st.accounts=list.filter(function(a){return !!a.account_id}).map(function(a){return{id:a.account_id||"",name:a.account_name||"",currency:a.account_currency||"",lossLimit:a.loss_limit||""}});
         st.state="connected";st.since=Date.now();ch();
         orderPlant.onMessage=function(m){orders(c,m)};
         startOrders(c);Promise.all([startPnl(c,o),startTicker(c,o),startHist(c,o)]).then(function(){o._pw=null;if(CONN===c&&c.hooks.change)c.hooks.change(st)});return st})})}).catch(function(e){st.state="error";st.error=e.message;try{orderPlant.close("fehler")}catch(x){}ch();throw e});
@@ -2660,7 +2662,10 @@ function orders(c,m){if(!(m.template_id===351||m.template_id===352||m.template_i
 function startPnl(c,o){var st=c.st,i=st.info,p=new Plant(o.uri,{WS:o.WS,onClose:function(r){if(CONN===c)st.pnlError=r}});c.pnl=p;
   p.onMessage=function(m){applyPnl(st,m);if(c.hooks.change)c.hooks.change(st)};
   return (async function(){try{await p.connect();await p.login({user:o.user,password:o._pw,system:o.system,infra:4});
-    for(var k=0;k<st.accounts.length;k++){var q={fcm_id:i.fcm,ib_id:i.ib,account_id:st.accounts[k].id};await p.request(Object.assign({template_id:400,request:1},q));await p.request(Object.assign({template_id:402},q))}st.pnlReady=true
+    /* je Konto einzeln: ein Fehler bei einem Konto darf die anderen nicht abhängen (09.12.2026: leerer Listeneintrag → 1042, Positionswache blieb aus) */
+    var errs=[];for(var k=0;k<st.accounts.length;k++){var aid=st.accounts[k].id;if(!aid)continue;var q={fcm_id:i.fcm,ib_id:i.ib,account_id:aid};
+      try{await p.request(Object.assign({template_id:400,request:1},q));await p.request(Object.assign({template_id:402},q))}catch(e1){errs.push("…"+String(aid).slice(-4)+": "+e1.message)}}
+    st.pnlReady=true;st.pnlError=errs.length?errs.join(" · "):null
   }catch(e){st.pnlError=e.message}if(c.hooks.change)c.hooks.change(st)})()}
 function applyPnl(st,m){var a=m.account_id;if(!a)return;
   if(m.template_id===450&&m.symbol){var l=st.positions[a]||(st.positions[a]={}),q=Number(m.net_quantity)||0;if(!q)delete l[m.symbol];else l[m.symbol]={symbol:m.symbol,exchange:m.exchange||"",qty:q,avg:Number(m.avg_open_fill_price)||null,dayPnl:m.day_pnl==null?null:m.day_pnl}}
