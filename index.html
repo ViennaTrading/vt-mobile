@@ -703,7 +703,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #73");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #74");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2054,7 +2054,8 @@ function dGeo(d,pw){var X=V0.t2x,Y=V0.p2y,P=d.pts,a=P[0];
     case "zone":return [{x:pw*.5,y:Y(a.p)},{x:pw*.5,y:Y(P[1].p)}];
     /* 10.12.2026 (#73, Chris: „Ecken direkt an der Zeichnung, nicht rechts weit daneben"): Ziel- und Stop-Anfasser sitzen an der rechten Kante der
        gezeichneten Box – die endet beim Treffer von Ziel oder Stop, nicht am ursprünglich gezogenen Zeitpunkt */
-    case "rr":var xr=rrRight(d);return [{x:X(a.t),y:Y(a.p)},{x:xr,y:Y(P[1].p)},{x:xr,y:Y(P[2].p)}];
+    /* #74 (Chris: „an allen 4 Ecken einen Punkt, auch nach links und rechts ziehen"): 0 Einstieg, 1/2 Ziel/Stop rechts, 3/4 Ziel/Stop links */
+    case "rr":var xr=rrRight(d),xl=X(a.t);return [{x:xl,y:Y(a.p)},{x:xr,y:Y(P[1].p)},{x:xr,y:Y(P[2].p)},{x:xl,y:Y(P[1].p)},{x:xl,y:Y(P[2].p)}];
     default:return [{x:X(a.t),y:Y(a.p)},{x:X(P[1].t),y:Y(P[1].p)}]}}
 function segDist(px,py,x1,y1,x2,y2,ray){var dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,t=((px-x1)*dx+(py-y1)*dy)/l;t=Math.max(0,ray?Math.max(t,0):Math.min(1,t));var cx=x1+t*dx,cy=y1+t*dy;return Math.hypot(px-cx,py-cy)}
 function dBody(d,x,y,pw){var g=dGeo(d,pw),a=g[0],b=g[1],mn=Math.min,mx=Math.max;
@@ -2072,7 +2073,7 @@ function dBody(d,x,y,pw){var g=dGeo(d,pw),a=g[0],b=g[1],mn=Math.min,mx=Math.max;
 function setH(d,i,t,p){p=Math.round(p);var P=d.pts;
   if(d.type==="hline")P[0].p=p;else if(d.type==="vline")P[0].t=t;
   else if(d.type==="zone")P[i].p=p;
-  else if(d.type==="rr"){if(i===0){P[0].t=t;P[0].p=p;var tp=P[1].p,sl=P[2].p}else if(i===1){P[1].t=t;P[1].p=p}else P[2].p=p;rrFix(d)}
+  else if(d.type==="rr"){if(i===0){P[0].t=t;P[0].p=p;var tp=P[1].p,sl=P[2].p}else if(i===1){P[1].t=t;P[1].p=p}else if(i===2){P[1].t=t;P[2].p=p}else if(i===3){P[0].t=t;P[1].p=p}else{P[0].t=t;P[2].p=p}rrFix(d)}
   else P[i]={t:t,p:p}}
 function lbl(g,txt,x,y,col,al){g.font="bold 10px -apple-system,sans-serif";g.textAlign=al||"left";g.textBaseline="middle";g.fillStyle=col;g.fillText(txt,x,y)}
 function money(tk){return fdRaw(tk*TV*(ui.qty||1),true)}
@@ -2144,7 +2145,7 @@ var api0x={
   dmove:function(p){var q=dpt(p),d;if(D.cur||(D.drag&&D.drag.kind==="h"))q=magSnap(q,p);
     if(D.cur){d=D.cur;var i=d.type==="hline"||d.type==="vline"?0:d.type==="rr"?1:1;
       if(d.type==="hline"||d.type==="vline")setH(d,0,q.t,q.p);else if(d.type==="rr"){var qp=Math.round(q.p);if(qp!==d.pts[0].p)d.dir=qp>d.pts[0].p?1:-1;setH(d,1,q.t,q.p);d.pts[2].p=Math.round(d.pts[0].p-(d.pts[1].p-d.pts[0].p)/2);rrFix(d)}else setH(d,1,q.t,q.p)}
-    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{
+    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h"){if(d.type==="rr"&&(D.drag.i===1||D.drag.i===2))d.auto=0;setH(d,D.drag.i,q.t,q.p)}else{
       /* ganze Zeichnung verschieben: vom Griffpunkt aus rechnen (kein Wegdriften), der Punkt der Zeichnung, der dem Finger am nächsten lag, rastet am Magnet ein */
       var DR=D.drag;if(!DR.base){DR.base=d.pts.map(function(pt){return{t:pt.t,p:pt.p}});DR.g0={t:DR.last.t,p:DR.last.p};var kb=0,kd=1e18;DR.base.forEach(function(pt,ix){var e=Math.abs(pt.p-DR.g0.p);if(e<kd){kd=e;kb=ix}});DR.k=kb}
       var dtT=q.t-DR.g0.t,dpT=q.p-DR.g0.p;
@@ -2681,7 +2682,7 @@ function renderSettings(){
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #73</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #74</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
