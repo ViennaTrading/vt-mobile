@@ -707,7 +707,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #79");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #80");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1160,15 +1160,15 @@ function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElemen
       cst=new MediaStream(cst.getVideoTracks().concat(dst.stream.getAudioTracks()));aud=true}catch(e){miniLog("kein Ton-Kanal: "+e.message)}}
     if(!miniPipe(v,cst,aud))v.srcObject=cst;
     try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"VT Mini-Player",artist:"VT-Trade Station Mobile"});navigator.mediaSession.setActionHandler("play",function(){v.play()});navigator.mediaSession.setActionHandler("pause",function(){})}}catch(e){}
-    v.addEventListener("enterpictureinpicture",function(){MP.on=true;miniLog("Bild-in-Bild an");miniMsg("Mini-Player läuft")});v.addEventListener("leavepictureinpicture",function(){MP.on=false;miniLog("Bild-in-Bild aus");miniMsg("Mini-Player beendet")});
-    v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture";miniLog("Modus "+v.webkitPresentationMode);miniMsg(MP.on?"Mini-Player läuft":"Mini-Player beendet ("+v.webkitPresentationMode+")")})}
+    v.addEventListener("enterpictureinpicture",function(){MP.on=true;var mf=document.getElementById("miniFloat");if(mf)mf.style.opacity="0";miniLog("Bild-in-Bild an");miniMsg("Mini-Player läuft")});v.addEventListener("leavepictureinpicture",function(){MP.on=false;setTimeout(function(){try{miniFloatOff()}catch(e){}},300);miniLog("Bild-in-Bild aus");miniMsg("Mini-Player beendet")});
+    v.addEventListener("webkitpresentationmodechanged",function(){MP.on=v.webkitPresentationMode==="picture-in-picture";var mf=document.getElementById("miniFloat");if(mf){if(MP.on)mf.style.opacity="0";else setTimeout(function(){try{miniFloatOff()}catch(e){}},300)}miniLog("Modus "+v.webkitPresentationMode);miniMsg(MP.on?"Mini-Player läuft":"Mini-Player beendet ("+v.webkitPresentationMode+")")})}
   try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
   if(!MP.iv)MP.iv=setInterval(function(){if(S.mini)miniDraw()},500)}
 /* Parkplatz des Videos: bei „Automatisch beim Wegwischen“ bildschirmgroß hinter der App (Safari wählt nur sichtbare, große Videos mit Ton), sonst 2 px */
 function miniPark(){return miniA()?"position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;opacity:1;pointer-events:none;z-index:-1;background:#000":"position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"}
 function miniLog(t){try{var a=JSON.parse(localStorage.getItem("vtm_minilog")||"[]"),d=new Date();a.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t+" ("+document.visibilityState+")");localStorage.setItem("vtm_minilog",JSON.stringify(a.slice(-10)))}catch(e){}}
 function miniLogTxt(){try{return JSON.parse(localStorage.getItem("vtm_minilog")||"[]").slice(-5).join(" · ")}catch(e){return ""}}
-function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniHost");
+function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniHost")||document.getElementById("miniFloat");
   if(host&&!off){v.style.cssText="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;opacity:1;pointer-events:none";host.appendChild(v)}
   else if(v.parentNode!==document.body||v.style.width!==(miniA()?"100vw":"2px")){v.style.cssText=miniPark();document.body.appendChild(v)}
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
@@ -1192,7 +1192,7 @@ document.addEventListener("visibilitychange",function(){if(!S.mini||!MP.v)return
   if(document.visibilityState==="hidden"){miniDraw();miniLog("weggewischt, Video "+(v.paused?"pausiert":"läuft")+(v.muted?", stumm":", mit Ton"));if(!MP.on&&v.requestPictureInPicture)v.requestPictureInPicture().catch(function(){})}
   else{miniLog("zurück");try{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){})}catch(e){}
     try{if(v.webkitPresentationMode==="picture-in-picture")v.webkitSetPresentationMode("inline")}catch(e){}
-    setTimeout(function(){MP.on=false;miniHost();var l=miniLogTxt();if(l)miniMsg("Protokoll: "+l)},400);try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}});
+    setTimeout(function(){MP.on=false;try{miniFloatOff()}catch(e){}miniHost();var l=miniLogTxt();if(l)miniMsg("Protokoll: "+l)},400);try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}});
 function miniWake(){if(!S.mini||!MP.v)return;try{if(MP.ac&&MP.ac.state!=="running")MP.ac.resume()}catch(e){}var um=false;if(miniA()&&MP.v.muted){MP.v.muted=false;MP.v.removeAttribute("muted");um=true}if(MP.v.paused||um)try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 ["pointerdown","touchend","click"].forEach(function(ev){document.addEventListener(ev,miniWake,{passive:true,capture:true})});
 function wakeOn(){try{if(navigator.wakeLock&&!CPW.lock)navigator.wakeLock.request("screen").then(function(l){CPW.lock=l;l.addEventListener("release",function(){CPW.lock=null})},function(){})}catch(e){}}
@@ -1315,7 +1315,12 @@ $("miniGo").onclick=function(){if(miniStandalone()){toast("Mini-Player geht nur 
   if(MP.on){try{if(document.pictureInPictureElement)document.exitPictureInPicture()}catch(e){}try{MP.v&&MP.v.webkitPresentationMode==="picture-in-picture"&&MP.v.webkitSetPresentationMode("inline")}catch(e){}return}
   var fresh=!S.mini||!MP.v;if(!S.mini){S.mini=true;saveS()}miniSetup();
   if(fresh||!MP.v||MP.v.readyState<1){toast("Mini-Player wird vorbereitet – in 2 Sekunden nochmal tippen");return}
-  miniDraw();miniStart();toast("Mini-Player an – jetzt hochwischen")};
+  /* #80: iOS startet Bild-in-Bild nur für ein sichtbares Video (in den Einstellungen klappte es, dort ist die Vorschau sichtbar). Darum beim Tipp
+     eine kleine sichtbare Vorschau oben rechts, in die das Video wandert, dann Bild-in-Bild – alles im selben Tipp. */
+  var f=$("miniFloat");if(!f){f=document.createElement("div");f.id="miniFloat";f.style.cssText="pointer-events:none;position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 70px);width:176px;z-index:80;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 6px 18px rgba(0,0,0,.55);border:1px solid var(--bd)";document.body.appendChild(f)}f.style.opacity="1";
+  miniDraw();miniStart();toast("Mini-Player startet – dann hochwischen");
+  setTimeout(function(){if(!MP.on)miniFloatOff()},5000)};
+function miniFloatOff(){var f=$("miniFloat");if(!f)return;f.parentNode&&f.parentNode.removeChild(f);if(MP.v&&!MP.on&&MP.v.parentNode!==document.body){MP.v.style.cssText=miniPark();document.body.appendChild(MP.v);try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}}
 setInterval(function(){var b=$("miniGo");if(b)b.classList.toggle("on",!!MP.on)},1000);
 $("toPc").onclick=function(){var b=this;if(!rithLive()){toast("Nicht mit Rithmic verbunden – nichts zu übergeben.");return}
   if(!b.classList.contains("arm")){b.classList.add("arm");toast("Nochmal tippen: am Handy abmelden und an die TradeStation übergeben");clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove("arm")},4000);return}
@@ -2717,7 +2722,7 @@ function renderSettings(){
   h+=head("Info");
   h+=row("Verbindungs-Protokoll","<span class='sub'>"+(conLogTxt()||"noch nichts")+"</span>","Wann die Rithmic-Verbindung abriss, warum, und ob die Seite gerade im Hintergrund war – bitte als Screenshot schicken");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #79</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #80</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
