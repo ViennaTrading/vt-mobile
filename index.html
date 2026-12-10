@@ -697,7 +697,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #66");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #67");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1713,6 +1713,7 @@ function drawTPO(){
         for(var wj=wi+1;wj<n;wj++){var cj=candles[wj];if(L[2]>0?cj.h>P:cj.l<P){xe=xi(wj);break}}
         if(xe<=Math.max(0,xs))return;var yw=yt(P+.5)+rowH/2;if(yw<0||yw>ph)return;g.moveTo(Math.max(0,xs),yw);g.lineTo(xe,yw)})}
     g.stroke();g.setLineDash([])}
+  var ARW=[];/* Pfeile erst nach allen Profilen zeichnen, damit nichts sie verdeckt */
   for(i=i0;i<=i1;i++){
     var dy=candles[i],dw=wd[i],x=xi(i);if(x+dw<0||x>pw)continue;
     var st=dayStats(dy,dy===cur),gap=dw>20?4:1,wV=T.vp?(dw>=60?dw*.28:(dw>=24?dw-gap-(dw-gap)*.72-1:0)):0,wT=dw-gap-(wV?wV+1:0);
@@ -1748,9 +1749,12 @@ function drawTPO(){
     if(T.ib&&ibH!=null&&ibL!=null){var yIH=yt(ibH+.5),yIL=yt(ibL-.5),ic=T.ibCol||"#c2570c";if(sp&&us){var cw3=wT/48;for(var jb=0;jb<48;jb++){var em3=etMin(dy.t+jb*1800000+60000);if(em3>=570&&em3<630){g.globalAlpha=.16;g.fillStyle=ic;g.fillRect(x+jb*cw3,yIH,cw3,yIL-yIH);g.globalAlpha=1}}}g.fillStyle=ic;g.fillRect(x,yIH,3,yIL-yIH);
       g.strokeStyle=ic;g.globalAlpha=.55;g.setLineDash([2,3]);g.lineWidth=1;g.beginPath();g.moveTo(x,yIH);g.lineTo(x+wT,yIH);g.moveTo(x,yIL);g.lineTo(x+wT,yIL);g.stroke();g.setLineDash([]);g.globalAlpha=1;
       if(dw>=70){g.font="600 9px -apple-system,sans-serif";g.fillStyle=ic;g.textAlign="left";g.textBaseline="bottom";g.fillText("IB",x+5,yIH-1)}}
-    if(T.oc){var aS=Math.max(4,Math.min(7,ps*.8));
-      if(oP!=null){var yo=yt(oP);if(yo>-aS&&yo<ph+aS){var xo=x+(T.ib&&ibH!=null?4:0);g.fillStyle="#f4f4f7";g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=1;g.beginPath();g.moveTo(xo,yo-aS);g.lineTo(xo+aS*1.5,yo);g.lineTo(xo,yo+aS);g.closePath();g.fill();g.stroke()}}
-      if(cP!=null){var yc2=yt(cP);if(yc2>-aS&&yc2<ph+aS){var xc=x+wT;g.fillStyle=live?"#d65652":"#9aa1ad";g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=1;g.beginPath();g.moveTo(xc,yc2-aS);g.lineTo(xc-aS*1.5,yc2);g.lineTo(xc,yc2+aS);g.closePath();g.fill();g.stroke()}}}
+    /* Pfeile direkt am TPO (10.12.2026, Chris): Eröffnung – Spitze berührt die Zeile links, Kurs/Schluss – Spitze berührt das Ende der Zeile rechts */
+    if(T.oc){var aS=Math.max(4,Math.min(7,ps*.8)),aL=aS*1.5;
+      var rowY=function(P){return yt(P+.5)+rowH/2};
+      var rowX=function(P){var A=dy.tpo[P]||[];if(!A.length)return null;if(sp){var mn=99,mx=-1;A.forEach(function(j){if(j<mn)mn=j;if(j>mx)mx=j});return[x+mn*wT/48,x+(mx+1)*wT/48]}return[x,letters?x+A.length*lw:x+A.length/st.maxLen*wT]};
+      if(oP!=null){var yo=rowY(oP),ro=rowX(oP);if(ro&&yo>-aS&&yo<ph+aS)ARW.push([ro[0],yo,1,"#f4f4f7",aS,aL])}
+      if(cP!=null){var yc2=rowY(cP),rc2=rowX(cP);if(rc2&&yc2>-aS&&yc2<ph+aS)ARW.push([rc2[1],yc2,-1,live?"#d65652":"#9aa1ad",aS,aL])}}
     // VAH / VAL / schwach-Beschriftung (TPO)
     g.font="9px -apple-system,sans-serif";g.textBaseline="bottom";g.textAlign="right";
     if(T.tVAH){var yh=yt(st.vah+.5);g.strokeStyle="rgba(150,170,205,.75)";g.setLineDash([4,3]);g.lineWidth=1;g.beginPath();g.moveTo(x,yh);g.lineTo(x+wT,yh);g.stroke();g.setLineDash([]);if(dw>=70){g.fillStyle="rgba(170,190,225,.9)";g.fillText("VAH",x+wT-2,yh-1)}}
@@ -1765,6 +1769,7 @@ function drawTPO(){
       if(T.vPOC){var ypo=yt(st.vpoc);g.strokeStyle="rgba(242,193,78,.9)";g.lineWidth=1;g.beginPath();g.moveTo(vx,ypo);g.lineTo(vx+wV,ypo);g.stroke()}}
     if(dw>=12){g.strokeStyle=c.bd;g.lineWidth=1;g.beginPath();g.moveTo(x-1.5,0);g.lineTo(x-1.5,ph);g.stroke()}
   }
+  ARW.forEach(function(A){var tx=A[0],ty=A[1],dir=A[2],aS2=A[4],aL2=A[5];g.fillStyle=A[3];g.strokeStyle="rgba(0,0,0,.65)";g.lineWidth=1;g.beginPath();g.moveTo(tx,ty);g.lineTo(tx-dir*aL2,ty-aS2);g.lineTo(tx-dir*aL2,ty+aS2);g.closePath();g.fill();g.stroke()});
   g.restore();
   if(ui.lines&&CURCH.mkt===SIMK)posLines(g,V0,0,pw,yt);
   drawDrawings(g,pw,ph,ps,bw);drawAlarms(g,pw,ph);
@@ -2647,7 +2652,7 @@ function renderSettings(){
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #66</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #67</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
