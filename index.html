@@ -674,7 +674,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #62");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #63");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2065,15 +2065,24 @@ function drawDrawings(g,pw,ph,ps,bw){
   });
 }
 function dpt(p){return {t:V0.x2tm(p.x),p:V0.y2t(p.y)}}
+/* Magnet (10.12.2026, Chris): Punkte rasten an Eröffnung, Hoch, Tief oder Schluss der Kerze unter dem Finger ein.
+   S.mag 0 aus, 1 leicht, 2 mittel, 3 stark = Fangradius in Pixeln. Nicht in der Heatmap (dort gibt es keine Kerzen). */
+var MAGN=["Aus","Leicht","Mittel","Stark"],MAGR=[0,10,22,45];
+function magSnap(q,p){var m=S.mag|0;if(!m||V0===V1||!candles||!candles.length||candles[0].t==null||!V0.t2x||!V0.p2y)return q;
+  var n=candles.length,lo=0,hi=n-1;while(hi-lo>1){var md=(lo+hi)>>1;if(candles[md].t<=q.t)lo=md;else hi=md}
+  var R=MAGR[m],best=null,bd=1e9,cand=m>=3?[lo-1,lo,hi,hi+1]:[lo,hi];
+  cand.forEach(function(i){var c=candles[i];if(!c)return;var cx=V0.t2x(c.t);if(!isFinite(cx)||Math.abs(cx-p.x)>Math.max(R,(V0.bw||8)*(m>=3?1.6:.9)))return;
+    [c.o,c.h,c.l,c.c].forEach(function(pr){if(pr==null||!isFinite(pr))return;var dy=Math.abs(V0.p2y(pr)-p.y);if(dy<bd){bd=dy;best={t:c.t,p:pr}}})});
+  return best&&bd<=R?best:q}
 function dkeep(){return ui.tool}
 var api0x={
   tool:function(){return D.tool},
-  dstart:function(p){var q=dpt(p),t=D.tool;var d=mkD(t,q.t,Math.round(q.p));dl().push(d);D.cur=d;D.sel=d.id;renderDUI();draw()},
-  dmove:function(p){var q=dpt(p),d;
+  dstart:function(p){var q=magSnap(dpt(p),p),t=D.tool;var d=mkD(t,q.t,Math.round(q.p));dl().push(d);D.cur=d;D.sel=d.id;renderDUI();draw()},
+  dmove:function(p){var q=dpt(p),d;if(D.cur||(D.drag&&D.drag.kind==="h"))q=magSnap(q,p);
     if(D.cur){d=D.cur;var i=d.type==="hline"||d.type==="vline"?0:d.type==="rr"?1:1;
       if(d.type==="hline"||d.type==="vline")setH(d,0,q.t,q.p);else if(d.type==="rr"){var qp=Math.round(q.p);if(qp!==d.pts[0].p)d.dir=qp>d.pts[0].p?1:-1;setH(d,1,q.t,q.p);d.pts[2].p=Math.round(d.pts[0].p-(d.pts[1].p-d.pts[0].p)/2);rrFix(d)}else setH(d,1,q.t,q.p)}
-    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{var dt=q.t-D.drag.last.t,dp=q.p-D.drag.last.p;D.drag.last=q;
-      d.pts.forEach(function(pt){if(d.type!=="hline"&&d.type!=="zone")pt.t+=dt;if(d.type!=="vline")pt.p+=dp});}}
+    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{var dt=q.t-D.drag.last.t,dp=Math.round(q.p-D.drag.last.p);D.drag.last={t:q.t,p:D.drag.last.p+dp};/* ganze Ticks: Zeichnungen bleiben genau auf dem Preis (10.12.2026) */
+      d.pts.forEach(function(pt){if(d.type!=="hline"&&d.type!=="zone")pt.t+=dt;if(d.type!=="vline")pt.p=Math.round(pt.p+dp)});}}
     draw()},
   dhit:function(p){if(S.dHide||S.dLock)return false;var list=dl(),pw=V0.pw,i,j;
     var sd=list.filter(function(d){return d.id===D.sel})[0];
@@ -2129,19 +2138,24 @@ $("lpm").addEventListener("click",function(e){
 document.addEventListener("pointerdown",function(e){if(LP&&!$("lpm").contains(e.target)){LP=null;renderLP();draw()}},true);
 function renderDUI(){
   var h='<button class="db'+(S.dOpen?' on':'')+'" data-d="tog" aria-label="Zeichentools"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg></button>';
-  if(S.dOpen){S.favs.forEach(function(id){h+='<button class="db'+(D.tool===id?' on':'')+'" data-d="'+id+'" aria-label="'+id+'">'+ico(id)+'</button>'});
+  if(S.dOpen){
+    h+='<button class="db'+(S.mag?' on':'')+'" data-d="mag" aria-label="Magnet: '+MAGN[S.mag|0]+'" style="position:relative"><svg viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/><path d="M9 4v7a3 3 0 0 0 6 0V4"/></svg>'+(S.mag?'<span style="position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px">'+[1,2,3].map(function(k){return '<i style="width:4px;height:4px;border-radius:2px;background:'+(k<=S.mag?'currentColor':'rgba(255,255,255,.22)')+'"></i>'}).join("")+'</span>':'')+'</button>';
+    S.favs.forEach(function(id){h+='<button class="db'+(D.tool===id?' on':'')+'" data-d="'+id+'" aria-label="'+id+'">'+ico(id)+'</button>'});
     h+='<button class="db'+(D.allOpen?' on':'')+'" data-d="all" aria-label="Alle Tools"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg></button>';
     h+='<button class="db'+(S.dHide?' on':'')+'" data-d="hide" aria-label="Zeichnungen aus-/einblenden"><svg viewBox="0 0 24 24">'+(S.dHide?'<path d="M3 3l18 18"/><path d="M10 6.2A9 9 0 0 1 21 12a14 14 0 0 1-3 3.6M6.1 7.5A14 14 0 0 0 3 12s3.5 6 9 6a8.6 8.6 0 0 0 3.4-.7"/>':'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>')+'</svg></button>';
     h+='<button class="db'+(S.dLock?' on':'')+'" data-d="lock" aria-label="Zeichnungen sperren"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/>'+(S.dLock?'<path d="M8 11V8a4 4 0 0 1 8 0v3"/>':'<path d="M8 11V8a4 4 0 0 1 7.5-2"/>')+'</svg></button>'}
   $("dui").innerHTML=h;
   var al=$("dall");al.classList.toggle("open",!!(S.dOpen&&D.allOpen));
-  if(D.allOpen){al.innerHTML=TOOLS.map(function(t){var f=S.favs.indexOf(t[0])>=0;return '<div class="drow'+(D.tool===t[0]?' on':'')+'" data-d="'+t[0]+'">'+ico(t[0])+'<span class="nm">'+t[1]+'</span><button class="star'+(f?' f':'')+'" data-star="'+t[0]+'">'+(f?UI("starF",16):UI("star",16))+'</button></div>'}).join("")+'<div class="drow" data-d="hide"><span class="nm">'+(S.dHide?'Alle einblenden':'Alle ausblenden')+'</span></div><div class="drow" data-d="lock"><span class="nm">'+(S.dLock?'Alle entsperren':'Alle sperren')+'</span></div><div class="drow" data-d="clear"><span class="nm" style="color:var(--loss)">'+(D.confirmClear?'Wirklich alle löschen?':'Alle löschen')+'</span></div>'}
+  if(D.allOpen){al.innerHTML=TOOLS.map(function(t){var f=S.favs.indexOf(t[0])>=0;return '<div class="drow'+(D.tool===t[0]?' on':'')+'" data-d="'+t[0]+'">'+ico(t[0])+'<span class="nm">'+t[1]+'</span><button class="star'+(f?' f':'')+'" data-star="'+t[0]+'">'+(f?UI("starF",16):UI("star",16))+'</button></div>'}).join("")+'<div class="drow" data-d="magset"><span class="nm">Magnet</span><span style="display:flex;gap:4px">'+MAGN.map(function(nm,k){return '<button data-mag="'+k+'" style="width:auto;padding:0 8px;height:28px;font-size:12px;border-radius:7px;border:1px solid var(--bd);'+((S.mag|0)===k?'background:var(--buy);color:#fff':'background:transparent;color:var(--tx)')+'">'+nm+'</button>'}).join("")+'</span></div>'+'<div class="drow" data-d="hide"><span class="nm">'+(S.dHide?'Alle einblenden':'Alle ausblenden')+'</span></div><div class="drow" data-d="lock"><span class="nm">'+(S.dLock?'Alle entsperren':'Alle sperren')+'</span></div><div class="drow" data-d="clear"><span class="nm" style="color:var(--loss)">'+(D.confirmClear?'Wirklich alle löschen?':'Alle löschen')+'</span></div>'}
   var sel=dl().filter(function(d){return d.id===D.sel})[0],ds=$("dsel");
   ds.classList.toggle("open",!!sel);
   if(sel){var ex=sel.type==="rect"||sel.type==="fib";ds.innerHTML=(ex?'<button data-s="ext">'+(sel.ext?'→ aus':'→ verlängern')+'</button>':'')+(sel.type==="rr"?'<button data-s="flip">'+UI("flip",15)+' Long/Short</button>':'')+(sel.type==="rr"?'':'<button data-s="col" style="color:'+sel.col+'">● Farbe</button>')+'<button data-s="del" style="color:var(--loss)">Löschen</button>'}
 }
 function dclick(e){
-  var b=e.target.closest("[data-d],[data-star],[data-s]");if(!b)return;e.stopPropagation();
+  var b=e.target.closest("[data-mag],[data-d],[data-star],[data-s]");if(!b)return;e.stopPropagation();
+  if(b.dataset.mag!=null){S.mag=+b.dataset.mag;saveS();renderDUI();toast("Magnet: "+MAGN[S.mag]);return}
+  if(b.dataset.d==="magset")return;
+  if(b.dataset.d==="mag"){S.mag=((S.mag|0)+1)%4;saveS();renderDUI();toast("Magnet: "+MAGN[S.mag]+(S.mag?" – Punkte rasten an Kerzenkörper und Docht ein":""));return}
   if(b.dataset.star){var i=S.favs.indexOf(b.dataset.star);if(i>=0)S.favs.splice(i,1);else S.favs.push(b.dataset.star);saveS();renderDUI();return}
   if(b.dataset.s){var sel=dl().filter(function(d){return d.id===D.sel})[0];if(!sel)return;var k=b.dataset.s;
     if(k==="del"){dl().splice(dl().indexOf(sel),1);D.sel=null}
@@ -2592,7 +2606,7 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #62</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #63</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
