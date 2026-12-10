@@ -707,7 +707,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #84");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #85");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1168,7 +1168,7 @@ function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElemen
 function miniPark(){return miniA()?"position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;opacity:1;pointer-events:none;z-index:-1;background:#000":"position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"}
 function miniLog(t){try{var a=JSON.parse(localStorage.getItem("vtm_minilog")||"[]"),d=new Date();a.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t+" ("+document.visibilityState+")");localStorage.setItem("vtm_minilog",JSON.stringify(a.slice(-10)))}catch(e){}}
 function miniLogTxt(){try{return JSON.parse(localStorage.getItem("vtm_minilog")||"[]").slice(-5).join(" · ")}catch(e){return ""}}
-function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniHost")||document.getElementById("miniFloat");
+function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniFloat")||document.getElementById("miniHost");
   if(host&&!off){v.style.cssText="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;opacity:1;pointer-events:none";host.appendChild(v)}
   else if(v.parentNode!==document.body||v.style.width!==(miniA()?"100vw":"2px")){v.style.cssText=miniPark();document.body.appendChild(v)}
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
@@ -1313,15 +1313,16 @@ function toStation(){if(!rithLive()){toast("Nicht mit Rithmic verbunden – nich
    Ersatz: ein Tipp auf das Bild-in-Bild-Symbol oben startet den Mini-Player (der Tipp ist die Erlaubnis, die iOS verlangt), danach hochwischen. */
 $("miniGo").onclick=function(){if(miniStandalone()){toast("Mini-Player geht nur im normalen Safari-Tab, nicht vom Home-Bildschirm");return}
   if(MP.on){try{if(document.pictureInPictureElement)document.exitPictureInPicture()}catch(e){}try{MP.v&&MP.v.webkitPresentationMode==="picture-in-picture"&&MP.v.webkitSetPresentationMode("inline")}catch(e){}return}
-  /* #83: Chris' Test – aus den Einstellungen zeigt iOS das Fenster, aus einer schwebenden Vorschau nicht (Modus meldet PiP, kein Fenster).
-     Darum öffnet das Symbol genau diesen funktionierenden Weg: Einstellungen › Mini-Player mit Vorschau, dort „Mini-Player jetzt starten“. */
-  if(!S.mini){S.mini=true;saveS()}miniSetup();S.setOpen={"Mini-Player":true};S.addOpen=false;renderSettings();$("settings").classList.add("open");
-  setTimeout(function(){var h=document.getElementById("miniHost"),bt=document.querySelector('#settings [data-tg="minigo"]');if(bt)bt.scrollIntoView({block:"center"});else if(h)h.scrollIntoView({block:"center"})},60);
-  /* #84 (Chris: „beim Symbol soll der Player automatisch starten"): Start kurz nach dem Öffnen, wenn die Vorschau gezeichnet ist. Direkt im selben
-     Moment (#80) zeigte iOS kein Fenster – vermutlich weil das Video an der neuen Stelle noch nicht gezeichnet war. Safari reicht die Tipp-Erlaubnis an
-     einen Timer unter 1 s weiter. Klappt es nicht, bleibt der Knopf „Mini-Player jetzt starten“ als Rückfall. */
-  var v0=MP.v;if(v0&&v0.readyState>=1){toast("Mini-Player startet … dann hochwischen");setTimeout(function(){if(!MP.on)miniStart()},450)}
-  else toast("Mini-Player wird vorbereitet – gleich „Mini-Player jetzt starten“ tippen")};
+  /* #85 (Chris: „nicht die Einstellungen öffnen, gleich den Player"): Vorschau im normalen Seitenfluss direkt unter der Kopfzeile (nicht schwebend –
+     schwebend zeigte iOS in #80 kein Fenster), nach 450 ms Bild-in-Bild (Safari reicht die Tipp-Erlaubnis an Timer unter 1 s weiter).
+     Die Vorschau bleibt, bis Chris zurückkommt (Video aus der Seite nehmen beendet Bild-in-Bild), ohne Erfolg verschwindet sie nach 6 s. */
+  var fresh=!S.mini||!MP.v;if(!S.mini){S.mini=true;saveS()}miniSetup();
+  if(fresh||!MP.v||MP.v.readyState<1){toast("Mini-Player wird vorbereitet – in 2 Sekunden nochmal tippen");return}
+  var f=$("miniFloat");if(!f){f=document.createElement("div");f.id="miniFloat";f.style.cssText="display:block;margin:4px auto 6px;width:calc(100% - 16px);max-width:420px;border-radius:10px;overflow:hidden;background:#000;pointer-events:none";
+    var hd=document.querySelector("header");hd.parentNode.insertBefore(f,hd.nextSibling)}
+  miniDraw();miniHost();toast("Mini-Player startet – dann hochwischen");
+  setTimeout(function(){if(!MP.on)miniStart()},450);
+  setTimeout(function(){if(!MP.on)miniFloatOff()},6000)};
 function miniFloatOff(){var f=$("miniFloat");if(!f)return;f.parentNode&&f.parentNode.removeChild(f);if(MP.v&&!MP.on&&MP.v.parentNode!==document.body){MP.v.style.cssText=miniPark();document.body.appendChild(MP.v);try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}}
 setInterval(function(){var b=$("miniGo");if(b)b.classList.toggle("on",!!MP.on)},1000);
 $("toPc").onclick=function(){var b=this;if(!rithLive()){toast("Nicht mit Rithmic verbunden – nichts zu übergeben.");return}
@@ -2724,7 +2725,7 @@ function renderSettings(){
   h+=head("Info");
   h+=row("Verbindungs-Protokoll","<span class='sub'>"+(conLogTxt()||"noch nichts")+"</span>","Wann die Rithmic-Verbindung abriss, warum, und ob die Seite gerade im Hintergrund war – bitte als Screenshot schicken");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #84</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #85</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
