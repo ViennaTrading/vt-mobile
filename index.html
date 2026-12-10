@@ -707,7 +707,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #89");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #90");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -933,7 +933,7 @@ function liveTick(){var q=liveQ(SIMK),on=!!q;
   if(bk&&!bk.inSet&&(bk.b.size||bk.a.size)){var mid0=Math.round(q.last/TICK)||bid;bk.b.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)});bk.a.forEach(function(sz,pr){var k=Math.round(pr/TICK);if(Math.abs(k-mid0)<=80&&sz>0)L.push(k,sz)})}
   else{if(bidSz)L.push(bid,bidSz*5);if(askSz)L.push(ask,askSz*5)}s.liq=Float32Array.from(L);
   /* (09.12.2026) Pause (gesperrt, Hintergrund): die verpasste Zeit als leere Spalten einfügen, damit die Zeitachse stimmt */
-  var lp=samples[samples.length-1];if(lp&&lp.ms&&s.ms-lp.ms>1000){var miss=Math.min(NS,Math.round((s.ms-lp.ms)/250)-1);if(miss>0){if(miss>=NS)samples.length=0;else for(var fi=1;fi<=miss;fi++)samples.push({t:lp.t+fi,ms:lp.ms+fi*250,bid:lp.bid,ask:lp.ask,bs:0,as:0,liq:EMPTYL,g:1});t=lp.t+miss+1;s.t=t}}
+  var lp=samples[samples.length-1];if(lp&&lp.ms&&s.ms-lp.ms>1000){var miss=Math.min(NS,Math.round((s.ms-lp.ms)/250)-1);if(miss>0){if(miss>=NS)samples.length=0;else /* #90: kurze Lücken (Safari drosselt im Hintergrund mit Mini-Player den Takt auf ~1 s) mit dem letzten Orderbuch füllen statt leer – sonst wird die Heatmap streifig */var fillL=s.ms-lp.ms<=10000;for(var fi=1;fi<=miss;fi++)samples.push(fillL?{t:lp.t+fi,ms:lp.ms+fi*250,bid:lp.bid,ask:lp.ask,bs:lp.bs,as:lp.as,liq:lp.liq||EMPTYL}:{t:lp.t+fi,ms:lp.ms+fi*250,bid:lp.bid,ask:lp.ask,bs:0,as:0,liq:EMPTYL,g:1});t=lp.t+miss+1;s.t=t}}
   samples.push(s);LST=performance.now();while(samples.length>NS)samples.shift();
   if(HP.mk!==SIMK){HP.mk=SIMK;HP.last=s.ms-1;hpLoad(SIMK)}else if(s.ms-HP.flushAt>10000)hpFlush();
   mirrorLive();return true}
@@ -1539,7 +1539,7 @@ function hbRec(){var st=RITH.state();if(!st||st.state!=="connected"){HBON={};ret
   PANES.slice(0,nPanes()).forEach(function(pn){var ch=pn.chart;if(ch&&ch.live&&ch.type!=="tpo"&&((ch.ind||S.ind||{}).dom)){var b=liveBase(ch.mkt);if(b){want[b]=1;HBST[b]=1}}});
   /* (09.12.2026, Chris) läuft im Hintergrund weiter: ein Markt, der einmal mit DOM-Heatmap lief, wird weiter aufgezeichnet, auch wenn gerade ein anderer Chart oder Markt offen ist –
      erst wenn in keinem Chart mehr die DOM-Heatmap an ist, endet die Aufzeichnung. */
-  var anyDom=CHS.some(function(ch){return ch&&ch.type!=="tpo"&&((ch.ind||S.ind||{}).dom)});if(!anyDom)HBST={};Object.keys(HBST).forEach(function(r){if(st.quotes[r])want[r]=1});var ofb=page===1&&!document.hidden?liveBase(SIMK):null,wantOF={};if(ofb&&st.quotes[ofb]){wantOF[ofb]=1}
+  var anyDom=CHS.some(function(ch){return ch&&ch.type!=="tpo"&&((ch.ind||S.ind||{}).dom)});if(!anyDom)HBST={};Object.keys(HBST).forEach(function(r){if(st.quotes[r])want[r]=1});/* #90 (Chris: „Kerzen und Heatmap im Orderflow sollen im Hintergrund weiterlaufen"): mit laufendem Mini-Player bleibt das Orderbuch abonniert */var ofb=page===1&&(!document.hidden||(typeof MP!=="undefined"&&MP.on))?liveBase(SIMK):null,wantOF={};if(ofb&&st.quotes[ofb]){wantOF[ofb]=1}
   Object.keys(wantOF).forEach(function(r){if(!HBON[r]){HBON[r]=1;RITH.book(r,true)}});
   Object.keys(st.quotes).forEach(function(r){if(want[r]&&!HBON[r]){HBON[r]=1;RITH.book(r,true)}else if(!want[r]&&!wantOF[r]&&HBON[r]){delete HBON[r];RITH.book(r,false);delete HB[r]}else if(!want[r])delete HB[r]});
   Object.keys(want).forEach(function(r){var q=st.quotes[r],bk=q&&q.book;if(!bk||bk.inSet||!(q.last>0))return;
@@ -2741,7 +2741,7 @@ function renderSettings(){
   h+=head("Info");
   h+=row("Verbindungs-Protokoll","<span class='sub'>"+(conLogTxt()||"noch nichts")+"</span>","Wann die Rithmic-Verbindung abriss, warum, und ob die Seite gerade im Hintergrund war – bitte als Screenshot schicken");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #89</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #90</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
