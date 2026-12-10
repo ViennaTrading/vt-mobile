@@ -706,7 +706,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #76");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #77");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1120,6 +1120,8 @@ function cpBig(m){CPW.err=m;toast(m);try{if(navigator.vibrate)navigator.vibrate(
 /* Mini-Player (09.12.2026, Chris): beim Minimieren als Bild-in-Bild weiter – ein kleines Bild (Chart, Kurs, Position, P&L) über canvas.captureStream in ein
    stummes Video, das iOS/Android als Bild-in-Bild zeigen. Auto beim Wegwischen über autopictureinpicture, sonst per Knopf. */
 var MP={v:null,cv:null,g:null,iv:null,on:false};
+/* 10.12.2026 (#77, Chris: „beim Hochwischen soll der Mini-Player automatisch starten"): Automatik ist jetzt Standard, sobald der Mini-Player an ist (abschaltbar) */
+function miniA(){return S.miniAuto!==false}
 function miniDraw(){var c=MP.cv,g=MP.g;if(!c)return;var W=c.width,H=c.height,t=th();g.fillStyle=t.bg;g.fillRect(0,0,W,H);
   /* den Chart zeigen, den Chris gerade aktiv hat (aktives Fenster mit Markt und Zeiteinheit), im Orderflow die Heatmap */
   var ofp=typeof page!=="undefined"&&page===1,ach=activeChart(),apn=PANES[S.activePane||0];
@@ -1153,7 +1155,7 @@ function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElemen
   if(!MP.v){var v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("muted","");v.setAttribute("autopictureinpicture","");try{v.autoPictureInPicture=true}catch(e){}
     v.style.cssText=miniPark();document.body.appendChild(v);MP.v=v;miniDraw();
     var cst=null;try{cst=MP.cv.captureStream(5)}catch(e){toast("Mini-Player: dieses Gerät kann kein Bild-in-Bild aus der Seite");S.mini=false;saveS();return}
-    var aud=false;if(S.miniAuto){try{var AC=window.AudioContext||window.webkitAudioContext;MP.ac=new AC();var dst=MP.ac.createMediaStreamDestination(),osc=MP.ac.createOscillator(),gn=MP.ac.createGain();gn.gain.value=0;osc.connect(gn);gn.connect(dst);osc.start();
+    var aud=false;if(miniA()){try{var AC=window.AudioContext||window.webkitAudioContext;MP.ac=new AC();var dst=MP.ac.createMediaStreamDestination(),osc=MP.ac.createOscillator(),gn=MP.ac.createGain();gn.gain.value=0;osc.connect(gn);gn.connect(dst);osc.start();
       cst=new MediaStream(cst.getVideoTracks().concat(dst.stream.getAudioTracks()));aud=true}catch(e){miniLog("kein Ton-Kanal: "+e.message)}}
     if(!miniPipe(v,cst,aud))v.srcObject=cst;
     try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:"VT Mini-Player",artist:"VT-Trade Station Mobile"});navigator.mediaSession.setActionHandler("play",function(){v.play()});navigator.mediaSession.setActionHandler("pause",function(){})}}catch(e){}
@@ -1162,12 +1164,12 @@ function miniSetup(){if(!S.mini){if(MP.v){try{if(document.pictureInPictureElemen
   try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
   if(!MP.iv)MP.iv=setInterval(function(){if(S.mini)miniDraw()},500)}
 /* Parkplatz des Videos: bei „Automatisch beim Wegwischen“ bildschirmgroß hinter der App (Safari wählt nur sichtbare, große Videos mit Ton), sonst 2 px */
-function miniPark(){return S.miniAuto?"position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;opacity:1;pointer-events:none;z-index:-1;background:#000":"position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"}
+function miniPark(){return miniA()?"position:fixed;left:0;top:0;width:100vw;height:100vh;object-fit:cover;opacity:1;pointer-events:none;z-index:-1;background:#000":"position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"}
 function miniLog(t){try{var a=JSON.parse(localStorage.getItem("vtm_minilog")||"[]"),d=new Date();a.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t+" ("+document.visibilityState+")");localStorage.setItem("vtm_minilog",JSON.stringify(a.slice(-10)))}catch(e){}}
 function miniLogTxt(){try{return JSON.parse(localStorage.getItem("vtm_minilog")||"[]").slice(-5).join(" · ")}catch(e){return ""}}
 function miniHost(off){var v=MP.v;if(!v||MP.on)return;var host=document.getElementById("miniHost");
   if(host&&!off){v.style.cssText="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;opacity:1;pointer-events:none";host.appendChild(v)}
-  else if(v.parentNode!==document.body||v.style.width!==(S.miniAuto?"100vw":"2px")){v.style.cssText=miniPark();document.body.appendChild(v)}
+  else if(v.parentNode!==document.body||v.style.width!==(miniA()?"100vw":"2px")){v.style.cssText=miniPark();document.body.appendChild(v)}
   try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
 function miniMsg(t){MP.msg=t;var e=document.getElementById("miniStat");if(e)e.textContent=t}
 function miniStandalone(){return !!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches||navigator.standalone)}
@@ -1190,7 +1192,8 @@ document.addEventListener("visibilitychange",function(){if(!S.mini||!MP.v)return
   else{miniLog("zurück");try{if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){})}catch(e){}
     try{if(v.webkitPresentationMode==="picture-in-picture")v.webkitSetPresentationMode("inline")}catch(e){}
     setTimeout(function(){MP.on=false;miniHost();var l=miniLogTxt();if(l)miniMsg("Protokoll: "+l)},400);try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}});
-document.addEventListener("pointerdown",function(){if(!S.mini||!MP.v)return;try{if(MP.ac&&MP.ac.state!=="running")MP.ac.resume()}catch(e){}if(S.miniAuto&&MP.v.muted){MP.v.muted=false;MP.v.removeAttribute("muted")}if(MP.v.paused)try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}},{passive:true});
+function miniWake(){if(!S.mini||!MP.v)return;try{if(MP.ac&&MP.ac.state!=="running")MP.ac.resume()}catch(e){}var um=false;if(miniA()&&MP.v.muted){MP.v.muted=false;MP.v.removeAttribute("muted");um=true}if(MP.v.paused||um)try{var pr=MP.v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+["pointerdown","touchend","click"].forEach(function(ev){document.addEventListener(ev,miniWake,{passive:true,capture:true})});
 function wakeOn(){try{if(navigator.wakeLock&&!CPW.lock)navigator.wakeLock.request("screen").then(function(l){CPW.lock=l;l.addEventListener("release",function(){CPW.lock=null})},function(){})}catch(e){}}
 function wakeOff(){try{if(CPW.lock)CPW.lock.release()}catch(e){}CPW.lock=null}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&RITH.copy.state().on)wakeOn()});
@@ -2590,7 +2593,7 @@ function sxHandle(b){
     if(t==="ccalt"){toast("Take-Profit · Test-Alarm");beep(true);try{if(window.Notification&&Notification.permission==="granted")new Notification("VT Test-Alarm",{body:"So sieht der Alarm bei Stop-Loss / Take-Profit aus."})}catch(e){}return false}
     if(t==="ccsd"){ccO().sd=!ccO().sd;draw();return true}
     if(t==="ccreset"){var c0=ccO();delete c0.up;delete c0.dn;delete c0.bg;delete c0.sc;THC.k="";draw();toast("Farben wie im Design");return true}
-    if(t==="miniAuto"){S.miniAuto=!S.miniAuto;try{if(MP.pipe&&MP.pipe.rec&&MP.pipe.rec.state!=="inactive")MP.pipe.rec.stop()}catch(e){}try{MP.ac&&MP.ac.close()}catch(e){}clearInterval(MP.live);if(MP.v){try{MP.v.pause()}catch(e){}if(MP.v.parentNode)MP.v.parentNode.removeChild(MP.v)}MP.v=null;MP.ac=null;MP.pipe=null;MP.ready=false;miniSetup();toast(S.miniAuto?"Automatik an – jetzt einmal irgendwo tippen":"Automatik aus");return true}
+    if(t==="miniAuto"){S.miniAuto=!miniA();try{if(MP.pipe&&MP.pipe.rec&&MP.pipe.rec.state!=="inactive")MP.pipe.rec.stop()}catch(e){}try{MP.ac&&MP.ac.close()}catch(e){}clearInterval(MP.live);if(MP.v){try{MP.v.pause()}catch(e){}if(MP.v.parentNode)MP.v.parentNode.removeChild(MP.v)}MP.v=null;MP.ac=null;MP.pipe=null;MP.ready=false;miniSetup();toast(miniA()?"Automatik an – jetzt einmal irgendwo tippen":"Automatik aus");return true}
     if(t==="mini"){S.mini=!S.mini;miniSetup();toast(S.mini?"Mini-Player an":"Mini-Player aus");return true}
     if(t==="minigo"){miniStart();return false}
     if(t.indexOf("afeed:")===0){st=accSetW(t.slice(6));st.feedOn=st.feedOn===false;toast(st.feedOn?"Datenfeed aktiviert":"Datenfeed deaktiviert");return true}
@@ -2695,7 +2698,7 @@ function renderSettings(){
   if(CC.alarm!==false)h+='<div style="text-align:right;padding:2px 0 6px"><button class="chip" data-tg="ccalt">Alarm testen</button></div>';
   h+=head("Mini-Player");
   h+=row("Mini-Player beim Minimieren",tog("mini",!!S.mini),"Beim Wegwischen läuft der Chart als kleines Fenster weiter (Bild-in-Bild), mit Kurs, Position und P&L.");
-  if(S.mini)h+=row("Automatisch beim Wegwischen",tog("miniAuto",!!S.miniAuto),"Versuch: Safari öffnet den Mini-Player beim Wegwischen selbst und schließt ihn, wenn du zurückkommst. Dafür läuft ein stummer Ton-Kanal mit, der Musik oder Podcasts anhalten kann.");
+  if(S.mini)h+=row("Automatisch beim Wegwischen",tog("miniAuto",miniA()),"Beim Hochwischen öffnet Safari den Mini-Player selbst und schließt ihn, wenn du zurückkommst. Nur im normalen Safari-Tab, nach dem Öffnen der Seite einmal irgendwo tippen. Dafür läuft ein stummer Ton-Kanal mit, der Musik oder Podcasts anhalten kann.");
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("PIN-Sperre");{var pc=pinCfg();
@@ -2704,7 +2707,7 @@ function renderSettings(){
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #76</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #77</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
