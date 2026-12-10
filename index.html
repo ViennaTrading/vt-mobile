@@ -592,7 +592,7 @@ function loadTPO(ch){
   for(k=1;k<ch.days;k++){var d=mkDay(mid-k*86400000),db=[];d.c=C;for(j=47;j>=0;j--){b=genBarX(m,1800,k*64+j,C);dayAddBar(d,j,b);db.unshift([j,b]);C=b.o}d.o=C;db.forEach(function(x){tpoRth(d,d.t+x[0]*1800000,x[1].o,x[1].h,x[1].l,x[1].c)});for(var t2 in d.tpo)d.tpo[t2].sort(function(a,b){return a-b});days.unshift(d)}
   ch.candles=days;ch.cur=today;ch.baseT=mid;ch.px=anchor;ch.histN=0;ch.histOld=C;
 }
-function loadChart(ch){
+function loadChart(ch){ch.hold=false;
   if(liveQ(ch.mkt)){loadChartLive(ch);return}ch.live=false;ch.cached=null;ch.gen=(ch.gen||0)+1;
   setMktGlobals(ch.mkt);var pv=CURCH;CURCH=ch;
   if(ch.type==="tpo")loadTPO(ch);
@@ -697,7 +697,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #68");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #69");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -910,7 +910,12 @@ setTimeout(hpClean,8000);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")try{hpFlush()}catch(e){}});
 function liveTick(){var q=liveQ(SIMK),on=!!q;
   if(on!==LIVEM){if(LIVEM)hpFlush();HP.mk=null;LIVEM=on;samples.length=0;trades.length=0;TRK.t=-1;walls=[];orders=[];Pz.qty=0;Pz.avg=0;realized=0;fees=0;LIVEPNL=null;ui.armed=null}
-  CHS.forEach(function(ch){if(!!liveQ(ch.mkt)!==!!ch.live){loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})}});
+  /* (10.12.2026, Chris: „nach dem Wegschieben lädt der Chart immer neu") Verbindung weg (iOS schließt sie im Hintergrund) → Kerzen und Ansicht bleiben stehen (hold).
+     Verbindung wieder da → Verlauf still im Hintergrund holen, alte Kerzen bleiben bis dahin sichtbar, Zoom und Position bleiben (loadChartLive soft). */
+  CHS.forEach(function(ch){var lq=!!liveQ(ch.mkt);if(lq===!!ch.live)return;
+    if(!lq&&ch.live&&ch.candles&&ch.candles.length>1&&!ch.loading){ch.live=false;ch.hold=true;ch.gen=(ch.gen||0)+1;return}
+    if(lq&&ch.hold&&ch.candles&&ch.candles.length>1){loadChartLive(ch,true);return}
+    loadChart(ch);PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)})});
   if(!LIVEM)return false;
   t++;bid=Math.round((q.bid||q.last)/TICK);ask=Math.round((q.ask||q.last)/TICK);if(ask<=bid)ask=bid+1;bidSz=q.bs||0;askSz=q.as||0;
   var s={t:t,ms:Date.now(),bid:bid,ask:ask,bs:bidSz,as:askSz},L=[],bk=q.book;
@@ -1006,13 +1011,19 @@ function hybridBars(base,from,now,per){var P=per*60,rec=Math.max(from,Math.floor
   return Promise.all([RITH.bars(base,from,now+60,2,per),RITH.bars(base,rec,now+60,2,1)]).then(function(r){var big=r[0],m1=r[1];if(!m1.length)return big;
     var d=calShift(big,m1,P*1000,base+" "+per+" min"),cut=rec*1000;
     return big.filter(function(b){return b.t+d<cut}).map(function(b){return{t:b.t+d,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}}).concat(m1.filter(function(b){return b.t>=cut}))})}
-function loadChartLive(ch){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(365,Math.max(1,ch.days||1));
-  ch.live=true;ch.cached=null;ch.loading=true;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
-  function fin(){ch.loading=false;PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw();if(ch.type!=="tpo")setTimeout(function(){if(ch.gen===gen)trApply(ch)},300)}
-  function bad(e){if(ch.gen!==gen)return;ch.loading=false;ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
-  if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;ch.candles=[d0];ch.cur=d0;ch.baseT=mid0;
+function loadChartLive(ch,soft){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Math.round(q.last/tk),ts=tfOf(ch),base=liveBase(ch.mkt),now=Math.floor(Date.now()/1000),days=Math.min(365,Math.max(1,ch.days||1));
+  soft=!!(soft&&ch.hold&&ch.candles&&ch.candles.length>1);ch.hold=false;
+  var snap=soft?PANES.filter(function(pn){return pn.chart===ch&&pn.V}).map(function(pn){var V=pn.V,n0=ch.candles.length,ri=Math.max(0,Math.min(n0-1,Math.ceil(V.vEnd)-1)),sp=[];for(var k in (V.sp||{}))if(V.sp[k]&&ch.candles[k])sp.push(ch.candles[k].t);return{pn:pn,end:V.vEnd>=n0-.5,over:V.vEnd-n0,tR:ch.candles[ri]&&ch.candles[ri].t,fr:V.vEnd-(ri+1),sp:sp}}):null;
+  ch.live=true;ch.cached=null;ch.loading=!soft;ch.histErr=null;ch.tfVolF=1;ch.histN=0;ch.histOld=px;ch.px=px;var gen=ch.gen=(ch.gen||0)+1;
+  function fin(){ch.loading=false;
+    if(snap){var cs=ch.candles,n=cs.length;snap.forEach(function(o){var V=o.pn.V;if(!V||o.pn.chart!==ch)return;
+        if(o.end)V.vEnd=n+Math.max(0,o.over);else{var lo=0,hi=n-1;while(hi-lo>1){var md=(lo+hi)>>1;if(cs[md].t<=o.tR)lo=md;else hi=md}var ix=cs[hi]&&cs[hi].t<=o.tR?hi:lo;V.vEnd=ix+1+o.fr}
+        if(o.sp.length){var ns={};cs.forEach(function(c,i){if(o.sp.indexOf(c.t)>=0)ns[i]=true});V.sp=ns}});draw()}
+    else{PANES.forEach(function(pn){if(pn.chart===ch)withChart(ch,pn,resetChart)});draw()}if(ch.type!=="tpo")setTimeout(function(){if(ch.gen===gen)trApply(ch)},300)}
+  function bad(e){if(ch.gen!==gen)return;ch.loading=false;if(soft){toast("Kursverlauf nach dem Zurückkommen: "+e.message);draw();return}ch.histErr=e.message;toast("Kursverlauf: "+e.message);draw()}
+  if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;if(!soft){ch.candles=[d0];ch.cur=d0;ch.baseT=mid0}
     hybridBars(base,now-days*86400-86400,now,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
-  var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0;
+  var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;if(!soft){ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0}
   var type,per,from;if(ts<60){type=1;per=ts;from=now-Math.min(4*3600,ts*1500)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=(ts>=900&&ts%60===0)?ts/60:1;var mxd=Math.max(1,Math.floor(MAXBARS*ts/(23*3600)));from=now-Math.min(Math.min(365,mxd)*86400,Math.max(days*86400,130*ts))}
   (type===2&&per>1?hybridBars(base,from,now,per):RITH.bars(base,from,now+60,type,per)).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
 function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
@@ -2650,11 +2661,11 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("PIN-Sperre");{var pc=pinCfg();
   h+=row("PIN-Sperre",tog("pin",!!pc),"Beim Öffnen und nach einer Pause im Hintergrund fragt die App eine 4-stellige PIN ab, erst dann verbindet sie sich. Die PIN gilt nur auf diesem Handy, gespeichert wird nur ein Prüfwert. Nach 5 falschen Versuchen löscht die App die gemerkten Anmeldungen.");
-  if(pc){h+=row("Sperren nach",seg("pinAfter",[["0","sofort"],["1","1 min"],["5","5 min"],["15","15 min"]],String(pc.after==null?5:pc.after)),"So lange darf die App im Hintergrund sein, ohne dass die PIN wieder gefragt wird.");
+  if(pc){h+=row("Sperren nach",seg("pinAfter",[["0","sofort"],["5","5 min"],["15","15 min"],["60","1 h"]],String(pc.after==null?5:pc.after)),"So lange darf die App im Hintergrund sein, ohne dass die PIN wieder gefragt wird.");
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #68</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #69</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
