@@ -117,6 +117,26 @@ input[type=range]{width:100%;accent-color:var(--buy2);touch-action:none;margin:4
 .srow{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px}
 .srow:first-of-type{border-top:0}
 #cwH .dui{top:44px;max-height:calc(100% - 56px)}#cwH #dall{top:44px;max-height:calc(100% - 56px)}#cwH #dsel{top:auto;bottom:26px;right:82px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 140px)}
+/* PIN-Sperre K1 (10.12.2026) */
+#pinL{position:fixed;inset:0;z-index:100000;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 22%,rgba(190,49,45,.28),transparent 55%),#07070a;color:#f2f2f4;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 14px);box-sizing:border-box;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#pinL.open{display:flex}
+#pinL img{width:min(26vw,104px);height:min(26vw,104px);border-radius:50%;box-shadow:0 0 22px rgba(190,49,45,.55)}
+#pinL .pnT{font-size:19px;font-weight:600;margin-top:14px}
+#pinL .pnS{font-size:13px;color:#a0a0a8;margin-top:4px;text-align:center}
+#pinL .pnB{display:flex;gap:12px;justify-content:center;margin-top:20px}
+#pinL .pnB i{width:46px;height:56px;border-radius:11px;border:2px solid rgba(190,49,45,.35);background:rgba(255,255,255,.03);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:30px;box-sizing:border-box}
+#pinL .pnB i.f{border-color:#be312d}
+#pinL .pnB i.a{border-color:#d65652;box-shadow:0 0 12px rgba(214,86,82,.65)}
+#pinL .pnM{min-height:18px;font-size:13px;margin-top:12px;color:#d65652;text-align:center}
+#pinL .pnK{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:300px;margin-top:28px}
+#pinL .pnK button{height:min(13vw,56px);border-radius:999px;border:1px solid rgba(190,49,45,.55);background:transparent;color:#f2f2f4;font-size:24px;padding:0}
+#pinL .pnK button:active{background:rgba(190,49,45,.3)}
+#pinL .pnK button.x{border:none;color:#d65652}
+#pinL .pnL{display:flex;justify-content:space-between;width:100%;max-width:300px;margin-top:12px;font-size:13px}
+#pinL .pnL button{background:none;border:none;color:#a0a0a8;padding:6px 4px;width:auto;height:auto;font-size:13px}
+@keyframes pinSh{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#pinL .pnB.sh{animation:pinSh .4s}
+@media (max-height:600px){#pinL .pnK{margin-top:14px}#pinL img{width:72px;height:72px}}
 .dui{position:absolute;left:6px;top:6px;max-height:calc(100% - 12px);overflow-y:auto;touch-action:pan-y;scrollbar-width:none;z-index:5;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .dui .db{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(20,20,26,.82);border:1px solid var(--bd);border-radius:9px;color:var(--tx)}
 .dui .db.on{background:var(--buy);color:#fff}.dui .db svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -354,7 +374,7 @@ header{padding:4px 10px 0}
 "use strict";
 var LST=0,HC={k:""},MAXC=5,NS=14400,TICK=.25,TV=5,FEE=2.5,P0=85809,DEC=2,CUR=" $",VM=1,MKT=null;
 /* (09.12.2026, Chris) eigene schlichte Linien-Symbole statt Emojis – 24er Raster, Strich 1,7, Farbe = Textfarbe */
-var UIP={bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
+var UIP={lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
  star:'<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
  starF:'<path style="fill:currentColor" d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
@@ -674,7 +694,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #64");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #65");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2523,7 +2543,7 @@ function renderSettings(){
   function row(l,c,sub){return '<div class="srow"><span>'+l+'</span>'+c+(sub?'<div class="sub" style="flex-basis:100%;margin-top:-2px">'+sub+'</div>':'')+'</div>'}
   function seg(id,opts,val){return '<div class="chips" style="flex-wrap:wrap;justify-content:flex-end">'+opts.map(function(o){return '<button style="width:auto;padding:0 12px" data-seg="'+id+'" data-v="'+o[0]+'" class="'+(o[0]===val?'on':'')+'">'+o[1]+'</button>'}).join("")+'</div>'}
   function tog(id,on){return '<button class="tog'+(on?' on':'')+'" data-tg="'+id+'" aria-label="'+id+'"></button>'}
-  var SO=S.setOpen||(S.setOpen={}),cs=null,ch=0,ICO={"Chart-Einstellungen":UI("design"),"Konto":UI("user"),"Datenfeed & Anmeldung":UI("feed"),"Copy-Trader":UI("copy"),"Design":UI("design"),"Footprint (beim Hineinzoomen)":UI("cells"),"Heatmap":UI("heat"),"Order-Management":UI("target"),"Info":UI("info")};
+  var SO=S.setOpen||(S.setOpen={}),cs=null,ch=0,ICO={"Chart-Einstellungen":UI("design"),"Konto":UI("user"),"Datenfeed & Anmeldung":UI("feed"),"Copy-Trader":UI("copy"),"Design":UI("design"),"Footprint (beim Hineinzoomen)":UI("cells"),"Heatmap":UI("heat"),"Order-Management":UI("target"),"PIN-Sperre":UI("lock"),"Info":UI("info")};
   function head(t){var o=!!SO[t],r=(cs!==null?'</div>':'');cs=t;
     return r+'<button class="shd" data-sec="'+encodeURIComponent(t)+'"><span>'+(ICO[t]||"")+' '+t+'</span><span class="ar">'+(o?'▴':'▾')+'</span></button><div class="sbody" style="display:'+(o?'block':'none')+'">'}
   var h='<div class="sh"><b>Einstellungen</b><button id="setClose">Fertig</button></div><div class="sb">';
@@ -2604,9 +2624,13 @@ function renderSettings(){
   if(S.mini)h+=row("Automatisch beim Wegwischen",tog("miniAuto",!!S.miniAuto),"Versuch: Safari öffnet den Mini-Player beim Wegwischen selbst und schließt ihn, wenn du zurückkommst. Dafür läuft ein stummer Ton-Kanal mit, der Musik oder Podcasts anhalten kann.");
   if(miniStandalone())h+='<div class="sub" style="padding:2px 0 8px;color:var(--tx)">Hinweis: Vom Home-Bildschirm aus lässt iOS kein Bild-in-Bild zu. Für den Mini-Player die App im normalen Safari-Tab öffnen.</div>';
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
+  h+=head("PIN-Sperre");{var pc=pinCfg();
+  h+=row("PIN-Sperre",tog("pin",!!pc),"Beim Öffnen und nach einer Pause im Hintergrund fragt die App eine 4-stellige PIN ab, erst dann verbindet sie sich. Die PIN gilt nur auf diesem Handy, gespeichert wird nur ein Prüfwert. Nach 5 falschen Versuchen löscht die App die gemerkten Anmeldungen.");
+  if(pc){h+=row("Sperren nach",seg("pinAfter",[["0","sofort"],["1","1 min"],["5","5 min"],["15","15 min"]],String(pc.after==null?5:pc.after)),"So lange darf die App im Hintergrund sein, ohne dass die PIN wieder gefragt wird.");
+    h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #64</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #65</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -3086,7 +3110,54 @@ var SEC={db:null,open:function(){var me=this;if(me.db)return Promise.resolve(me.
   forget:function(id){return this.del("p|"+id)}};
 var SAVED={},AUTOTRY=0,SESS=null;/* SESS: Zugang dieser Sitzung, nur im Arbeitsspeicher – iOS kappt die Verbindung, sobald die App im Hintergrund ist */
 function loadSaved(){return Promise.all(accList().map(function(a){return SEC.get("p|"+a.id).then(function(v){if(v)SAVED[a.id]={auto:v.auto};else delete SAVED[a.id]}).catch(function(){})}))}
-function autoLogin(why){if(rithLive()||$("lg").classList.contains("open")||Date.now()-AUTOTRY<20000)return;
+
+/* PIN-Sperre (10.12.2026, Chris, Entwurf K1): eigene PIN je Handy, nur ein PBKDF2-Prüfwert in localStorage „vtm_pin“ (nie die PIN).
+   Gesperrt: keine Auto-Anmeldung, die Sperre liegt über allem. 5 Fehlversuche oder „PIN vergessen?“ löschen die gemerkten Anmeldungen und die PIN. */
+var PINL={locked:false,pend:null,mode:null,buf:"",first:"",hid:0,next:null,forgot:0,busy:false},PINN=4;
+function pinCfg(){try{return JSON.parse(localStorage.getItem("vtm_pin")||"null")}catch(e){return null}}
+function pinPut(c){try{if(c)localStorage.setItem("vtm_pin",JSON.stringify(c));else localStorage.removeItem("vtm_pin")}catch(e){}}
+function pinB64(buf){var a=new Uint8Array(buf),t="";for(var i=0;i<a.length;i++)t+=String.fromCharCode(a[i]);return btoa(t)}
+function pinHash(pin,salt){var sb=Uint8Array.from(atob(salt),function(c){return c.charCodeAt(0)});
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",salt:sb,iterations:150000,hash:"SHA-256"},k,256)}).then(pinB64)}
+function pinEl(){var e=$("pinL");if(e)return e;e=document.createElement("div");e.id="pinL";e.setAttribute("role","dialog");e.setAttribute("aria-label","PIN-Sperre");
+  e.innerHTML='<img src="icon-512.png" alt=""><div class="pnT"></div><div class="pnS"></div><div class="pnB"></div><div class="pnM"></div><div class="pnK">'+["1","2","3","4","5","6","7","8","9","","0","⌫"].map(function(k){return k?'<button data-pk="'+k+'"'+(k==="⌫"?' class="x" aria-label="Löschen"':'')+'>'+k+'</button>':'<span></span>'}).join("")+'</div><div class="pnL"><button data-pl="forgot"></button><button data-pl="cancel"></button></div>';
+  e.addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;ev.preventDefault();if(b.dataset.pk)pinKey(b.dataset.pk);else if(b.dataset.pl==="forgot")pinForgot();else if(b.dataset.pl==="cancel")pinHide()});
+  document.body.appendChild(e);return e}
+function pinRender(msg){var e=pinEl(),m=PINL.mode,T={unlock:["Willkommen zurück","PIN eingeben"],old:["Aktuelle PIN","Zur Bestätigung die aktuelle PIN eingeben"],set1:["Neue PIN","Wähle eine 4-stellige PIN für dieses Handy"],set2:["PIN wiederholen","Zur Sicherheit noch einmal eingeben"]}[m]||["",""];
+  e.querySelector(".pnT").textContent=T[0];e.querySelector(".pnS").textContent=T[1];
+  var h="";for(var i=0;i<PINN;i++)h+='<i class="'+(i<PINL.buf.length?'f':i===PINL.buf.length?'a':'')+'">'+(i<PINL.buf.length?'•':'')+'</i>';e.querySelector(".pnB").innerHTML=h;
+  e.querySelector(".pnM").textContent=msg||"";
+  var fg=e.querySelector('[data-pl="forgot"]'),cn=e.querySelector('[data-pl="cancel"]');
+  fg.textContent=m==="unlock"||m==="old"?(PINL.forgot?"Wirklich? Noch einmal tippen":"PIN vergessen?"):"";fg.style.visibility=fg.textContent?"visible":"hidden";
+  cn.textContent=m==="unlock"?"":"Abbrechen";cn.style.visibility=cn.textContent?"visible":"hidden"}
+function pinShow(mode,next){PINL.mode=mode;PINL.buf="";PINL.next=next||null;PINL.forgot=0;pinRender();var e=pinEl();e.classList.add("open");try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(x){}}
+function pinHide(){if(PINL.mode==="unlock")return;var e=$("pinL");if(e)e.classList.remove("open");PINL.mode=null;PINL.buf=""}
+function pinLock(){var c=pinCfg();if(!c)return;PINL.locked=true;pinShow("unlock")}
+function pinKey(k){if(PINL.busy||!PINL.mode)return;PINL.forgot=0;if(k==="⌫"){PINL.buf=PINL.buf.slice(0,-1);pinRender();return}if(PINL.buf.length>=PINN)return;PINL.buf+=k;pinRender();if(PINL.buf.length===PINN){PINL.busy=true;setTimeout(pinDone,120)}}
+function pinShake(msg){var b=$("pinL").querySelector(".pnB");PINL.buf="";pinRender(msg);b=$("pinL").querySelector(".pnB");b.classList.remove("sh");void b.offsetWidth;b.classList.add("sh")}
+function pinDone(){var m=PINL.mode,v=PINL.buf,c=pinCfg();
+  var fin=function(){PINL.busy=false};
+  if(m==="set1"){PINL.first=v;PINL.mode="set2";PINL.buf="";pinRender();fin();return}
+  if(m==="set2"){if(v!==PINL.first){PINL.mode="set1";PINL.first="";pinShake("Die PINs stimmen nicht überein – neu wählen");fin();return}
+    var salt=pinB64(crypto.getRandomValues(new Uint8Array(16)));pinHash(v,salt).then(function(h){var o=pinCfg()||{};pinPut({s:salt,h:h,after:o.after==null?5:o.after,fails:0});PINL.first="";PINL.mode=null;$("pinL").classList.remove("open");fin();toast("PIN-Sperre ist an");if($("settings").classList.contains("open"))renderSettings()},function(){pinShake("PIN konnte nicht gespeichert werden");fin()});return}
+  if(!c){PINL.locked=false;PINL.mode=null;$("pinL").classList.remove("open");fin();return}
+  pinHash(v,c.s).then(function(h){
+    if(h===c.h){c.fails=0;pinPut(c);fin();
+      if(m==="unlock"){PINL.locked=false;PINL.mode=null;$("pinL").classList.remove("open");if(PINL.pend){var w=PINL.pend;PINL.pend=null;AUTOTRY=0;setTimeout(function(){autoLogin(w)},50)}}
+      else{var nx=PINL.next;PINL.next=null;if(nx)nx()}
+      return}
+    c.fails=(c.fails||0)+1;pinPut(c);fin();
+    if(c.fails>=5){pinReset("5 falsche Versuche");return}
+    pinShake("Falsche PIN – noch "+(5-c.fails)+(5-c.fails===1?" Versuch":" Versuche"))},function(){pinShake("PIN-Prüfung nicht möglich");fin()})}
+function pinForgot(){if(!PINL.forgot){PINL.forgot=1;pinRender();return}pinReset("PIN vergessen")}
+function pinReset(why){try{Object.keys(SAVED).forEach(function(id){SEC.forget(id)});SAVED={};SESS=null;accList().forEach(function(a){if(S.conn[a.id])lgOut(a.id)})}catch(e){}
+  pinPut(null);PINL.locked=false;PINL.pend=null;PINL.mode=null;PINL.buf="";var e=$("pinL");if(e)e.classList.remove("open");try{splash(false)}catch(x){}
+  toast(why+": gemerkte Anmeldungen und PIN gelöscht. Bitte mit dem Rithmic-Passwort neu anmelden.");try{renderAll()}catch(x){}}
+document.addEventListener("keydown",function(ev){if(!PINL.mode)return;if(/^\d$/.test(ev.key)){pinKey(ev.key);ev.preventDefault()}else if(ev.key==="Backspace"){pinKey("⌫");ev.preventDefault()}},true);
+document.addEventListener("visibilitychange",function(){var c=pinCfg();if(!c)return;if(document.visibilityState==="hidden"){if(!PINL.locked)PINL.hid=Date.now()}else if(!PINL.locked&&PINL.hid&&Date.now()-PINL.hid>=(c.after||0)*60000){pinLock()}});
+window.addEventListener("pageshow",function(e){var c=pinCfg();if(c&&e.persisted&&!PINL.locked&&PINL.hid&&Date.now()-PINL.hid>=(c.after||0)*60000)pinLock()});
+if(pinCfg())PINL.locked=true;
+function autoLogin(why){if(PINL.locked){PINL.pend=PINL.pend||why||"start";return}if(rithLive()||$("lg").classList.contains("open")||Date.now()-AUTOTRY<20000)return;
   if(SESS&&acctById(SESS.id)){AUTOTRY=Date.now();silentLogin(SESS,why);return}
   var id=Object.keys(SAVED).filter(function(k){return SAVED[k].auto&&acctById(k)})[0];if(!id)return;AUTOTRY=Date.now();
   SEC.load(id).then(function(c){if(!c||!c.pw||rithLive()){splash(false);return}c.id=id;silentLogin(c,why||"start")},function(){splash(false)})}
@@ -3180,6 +3251,10 @@ $("settings").addEventListener("click",function(e){
   if(b.dataset.sec){var sk=decodeURIComponent(b.dataset.sec);(S.setOpen||(S.setOpen={}))[sk]=!S.setOpen[sk];saveS();renderSettings();return}
   if(b.id==="setClose"){$("settings").classList.remove("open");miniHost(true);S.setOpen={};S.addOpen=false;saveS();return}
   if(b.dataset.tg==="minigo"){miniStart();return}
+  if(b.dataset.tg==="pin"){if(pinCfg())pinShow("old",function(){pinPut(null);$("pinL").classList.remove("open");PINL.mode=null;toast("PIN-Sperre ist aus");renderSettings()});else pinShow("set1");return}
+  if(b.dataset.seg==="pinAfter"){var pc2=pinCfg();if(pc2){pc2.after=+b.dataset.v;pinPut(pc2)}renderSettings();return}
+  if(b.dataset.pin==="chg"){pinShow("old",function(){PINL.mode="set1";PINL.buf="";pinRender()});return}
+  if(b.dataset.pin==="lock"){$("settings").classList.remove("open");pinLock();return}
   if(sxHandle(b)){saveS();renderSettings();renderAll();return}
   if(b.dataset.ac){var aid0=b.dataset.ac;if(S.conn[aid0]){lgOut(aid0);toast("Getrennt")}else{openLogin(aid0);return}}
   else if(b.dataset.addtog){S.addOpen=!S.addOpen}
@@ -3202,6 +3277,7 @@ if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").in
 applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=handAcct(HAND.system);if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",function(){saveS();BK.save(true);ksSaveLive()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")ksSaveLive()});document.addEventListener("visibilitychange",saveS);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!rithLive()&&(SESS||Object.keys(SAVED).length)){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}if(document.visibilityState==="visible")setTimeout(function(){if(!rithLive()&&SESS)autoLogin("zurück")},3000)});
 window.addEventListener("pageshow",function(e){if(e.persisted&&!rithLive()&&SESS){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}});
+if(PINL.locked)pinShow("unlock");
 loadSaved().then(function(){autoFlag();var has=Object.keys(SAVED).some(function(k){return SAVED[k].auto&&acctById(k)});if(HAND||!has){splash(false);return}splash(true);setTimeout(function(){autoLogin("start")},300)},function(){splash(false)});
 var _sv2=0;setInterval(function(){if(++_sv2%12===0)saveS();if(_sv2%8===0)hbRec();if(_sv2%240===0)ksSaveLive();accList().forEach(function(a){if(S.conn[a.id]&&!(rithLive()&&S.cred&&S.cred[a.id]&&S.cred[a.id].real)){S.conn[a.id]=false;renderAcc()}});liveTick();cpLive();if(LIVEM){checkAlarms();if(_sv2%4===0)checkIndAlarms()}renderHead();renderTrade();if(page===3&&RITH.state()&&!document.activeElement.closest("#acc"))renderAcc();if(page===2&&!$("ord").querySelector("button:active"))renderOrders();draw();if(page===3)renderAcc()},250);
 })();
