@@ -703,7 +703,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #72");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #73");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2045,12 +2045,16 @@ function rrOut(d){var n=candles.length;if(!n)return null;var P=d.pts,e=P[0].p,tp
 function rrFix(d){var e=d.pts[0].p,tp=d.pts[1],sl=d.pts[2];
   if(d.dir>0)tp.p=Math.max(tp.p,e+1);else tp.p=Math.min(tp.p,e-1);
   if(d.dir>0)sl.p=Math.min(sl.p,e-1);else sl.p=Math.max(sl.p,e+1)}
+function rrRight(d){var X=V0.t2x,xa=Math.min(X(d.pts[0].t),X(d.pts[1].t)),xb=Math.max(X(d.pts[0].t),X(d.pts[1].t)),w=Math.max(2,xb-xa),oc=d.auto!==0?rrOut(d):null;
+  if(oc&&oc.r!=="pend"){var xe=X(oc.t)+V0.bw/2;if(isFinite(xe))w=Math.max(40,xe-xa)}return xa+w}
 function dGeo(d,pw){var X=V0.t2x,Y=V0.p2y,P=d.pts,a=P[0];
   switch(d.type){
     case "hline":return [{x:pw-46,y:Y(a.p)}];
     case "vline":return [{x:X(a.t),y:46}];
     case "zone":return [{x:pw*.5,y:Y(a.p)},{x:pw*.5,y:Y(P[1].p)}];
-    case "rr":return [{x:X(a.t),y:Y(a.p)},{x:X(P[1].t),y:Y(P[1].p)},{x:X(P[1].t),y:Y(P[2].p)}];
+    /* 10.12.2026 (#73, Chris: „Ecken direkt an der Zeichnung, nicht rechts weit daneben"): Ziel- und Stop-Anfasser sitzen an der rechten Kante der
+       gezeichneten Box – die endet beim Treffer von Ziel oder Stop, nicht am ursprünglich gezogenen Zeitpunkt */
+    case "rr":var xr=rrRight(d);return [{x:X(a.t),y:Y(a.p)},{x:xr,y:Y(P[1].p)},{x:xr,y:Y(P[2].p)}];
     default:return [{x:X(a.t),y:Y(a.p)},{x:X(P[1].t),y:Y(P[1].p)}]}}
 function segDist(px,py,x1,y1,x2,y2,ray){var dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1,t=((px-x1)*dx+(py-y1)*dy)/l;t=Math.max(0,ray?Math.max(t,0):Math.min(1,t));var cx=x1+t*dx,cy=y1+t*dy;return Math.hypot(px-cx,py-cy)}
 function dBody(d,x,y,pw){var g=dGeo(d,pw),a=g[0],b=g[1],mn=Math.min,mx=Math.max;
@@ -2084,7 +2088,7 @@ function drawDrawings(g,pw,ph,ps,bw){if(D.snapPt&&D.snapPt.V===V0&&(D.cur||D.dra
     else if(d.type==="ray"){var dx=b.x-a.x,dy=b.y-a.y,k=dx===0&&dy===0?0:(Math.abs(dx)>.01?(pw*2-a.x)/Math.max(dx,.01):1e4);if(dx<=0)k=dx===0?1e4:(-pw)/dx;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(a.x+dx*k,a.y+dy*k);g.stroke()}
     else if(d.type==="rect"||d.type==="zone"){var x1=d.type==="zone"?0:Math.min(a.x,b.x),x2=d.type==="zone"?pw:(d.ext?pw:Math.max(a.x,b.x)),y1=Math.min(a.y,b.y),y2=Math.max(a.y,b.y);
       g.fillStyle=rgbaOf(col,.16);g.fillRect(x1,y1,x2-x1,y2-y1);g.strokeRect(x1,y1,x2-x1,y2-y1)}
-    else if(d.type==="rr"){var e=P[0].p,tp=P[1].p,sl=P[2].p,xa=Math.min(a.x,b.x),xb=Math.max(a.x,b.x),w=Math.max(2,xb-xa),ye=a.y,yt2=G[1].y,ys=G[2].y,cU=c.rrUp||"#e4e4ec",cD=c.rrDn||"#d65652";
+    else if(d.type==="rr"){var e=P[0].p,tp=P[1].p,sl=P[2].p,xP1=V0.t2x(P[1].t),xa=Math.min(a.x,xP1),xb=Math.max(a.x,xP1),w=Math.max(2,xb-xa),ye=a.y,yt2=G[1].y,ys=G[2].y,cU=c.rrUp||"#e4e4ec",cD=c.rrDn||"#d65652";
       /* (09.12.2026, Chris) wie die Station: verfolgt, ob zuerst Ziel oder Stop erreicht wurde; die Box läuft bis dahin nach rechts mit, Linie vom Einstieg zum Treffer */
       var oc=rrOut(d),X0=V0.t2x;if(d.auto!==0&&oc&&oc.r!=="pend"&&X0){var xe=X0(oc.t)+V0.bw/2;if(isFinite(xe)){w=Math.max(40,xe-xa);xb=xa+w}}
       g.fillStyle=rgbaOf(cU,oc&&oc.r==="tp"?.3:.17);g.fillRect(xa,Math.min(ye,yt2),w,Math.abs(yt2-ye));g.fillStyle=rgbaOf(cD,oc&&oc.r==="sl"?.3:.17);g.fillRect(xa,Math.min(ye,ys),w,Math.abs(ys-ye));
@@ -2677,7 +2681,7 @@ function renderSettings(){
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #72</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #73</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
