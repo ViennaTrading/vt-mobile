@@ -697,7 +697,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #70");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #71");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1685,7 +1685,7 @@ function drawPanes(){
     withChart(ch,pn,function(){if(ch.type==="tpo")drawTPO();else drawChart()});if(!ch.live&&ch.cached)cacheTag(pn,ch)})
 }
 var SESC=["#8a8f9c","#f4f4f7","#4aa3ff"];function sesOf(j){return j<16?0:j<33?1:2}
-function tpoCfg(){var t=S.tpo||(S.tpo={}),D={col:"ses",sp:true,wk:true,vp:true,tPOC:true,tVAH:true,tVAL:true,vPOC:true,vVAH:true,vVAL:true,ib:true,ibCol:"#c2570c",oc:true,ref:"us"};for(var k in D)if(t[k]===undefined)t[k]=D[k];return t}
+function tpoCfg(){var t=S.tpo||(S.tpo={}),D={col:"ses",sp:true,wk:true,vp:true,tPOC:true,tVAH:true,tVAL:true,vPOC:true,vVAH:true,vVAL:true,ib:true,ibCol:"#c2570c",oc:true,ref:"day"};for(var k in D)if(t[k]===undefined)t[k]=D[k];/* (#71) Standard jetzt Tagesbeginn: IB = erste Handelsstunde ab dem ersten TPO, auch heute */if(t.refV!==2){t.ref="day";t.refV=2}return t}
 function dayFirst(d){var m=99;for(var t in d.tpo){var a=d.tpo[t];if(a.length&&a[0]<m)m=a[0]}return m}
 function tpoColor(T,j){return T.col==="ses"?SESC[sesOf(j)]:({gr:"#9aa1ad",bl:"#4aa3ff",rd:"#e0605c",wh:"#f4f4f7"})[T.col]||"#9aa1ad"}
 function drawTPO(){
@@ -2117,15 +2117,16 @@ function drawDrawings(g,pw,ph,ps,bw){if(D.snapPt&&D.snapPt.V===V0&&(D.cur||D.dra
 function dpt(p){return {t:V0.x2tm(p.x),p:V0.y2t(p.y)}}
 /* Magnet (10.12.2026, Chris): Punkte rasten an Eröffnung, Hoch, Tief oder Schluss der Kerze unter dem Finger ein.
    S.mag 0 aus, 1 leicht, 2 mittel, 3 stark = Fangradius in Pixeln. Nicht in der Heatmap (dort gibt es keine Kerzen). */
-var MAGN=["Aus","Leicht","Mittel","Stark"],MAGR=[0,14,30,60];
-/* 10.12.2026 (#68): vorher wurden nur die 2–4 Kerzen direkt unter dem Finger geprüft – herausgezoomt (Kerzen < 1 px breit) lagen deren Werte fast am Finger, der Magnet zog sichtbar nicht.
-   Jetzt: alle Kerzen im Fangradius links/rechts, nächster Punkt (O/H/L/C) nach Abstand am Bildschirm; Stark bevorzugt Hoch/Tief (Dochte). Treffer zeigt einen Ring. */
+var MAGN=["Aus","Leicht","Mittel","Stark"],MAGR=[0,20,45,90],MAGX=[0,8,18,36];
+/* 10.12.2026 (#71, Chris: „soll schon von Weitem an Docht oder Körperkante gezogen werden"): Ziele sind Hoch, Tief und die beiden Körperkanten
+   aller Kerzen im Fenster links/rechts vom Finger (Leicht ±8, Mittel ±18, Stark ±36 px, mindestens eine Kerze). Fangradius senkrecht 20/45/90 px.
+   Gilt beim Zeichnen, beim Ziehen eines Eckpunkts und jetzt auch beim Verschieben der ganzen Zeichnung. Treffer zeigt einen Ring. */
 function magSnap(q,p){D.snapPt=null;var m=S.mag|0;if(!m||V0===V1||!candles||!candles.length||candles[0].t==null||!V0.t2x||!V0.p2y)return q;
   var n=candles.length,lo=0,hi=n-1;while(hi-lo>1){var md=(lo+hi)>>1;if(candles[md].t<=q.t)lo=md;else hi=md}
-  var R=MAGR[m],bw=Math.max(.05,V0.bw||8),span=Math.min(600,Math.ceil(R/bw)+1),best=null,bd=1e9;
-  for(var i=Math.max(0,lo-span);i<=Math.min(n-1,hi+span);i++){var c=candles[i];if(!c)continue;var cx=V0.t2x(c.t);if(!isFinite(cx))continue;var dx=Math.abs(cx-p.x);if(dx>R)continue;
-    [[c.h,1],[c.l,1],[c.o,0],[c.c,0]].forEach(function(e){var pr=e[0];if(pr==null||!isFinite(pr))return;var dy=Math.abs(V0.p2y(pr)-p.y),dd=Math.sqrt(dx*dx*.35+dy*dy)*(m>=3&&!e[1]?1.35:1);if(dd<bd){bd=dd;best={t:c.t,p:pr}}})}
-  if(best&&bd<=R){D.snapPt={t:best.t,p:best.p,V:V0};return best}return q}
+  var R=MAGR[m],bw=Math.max(.05,V0.bw||8),hx=Math.max(MAGX[m],bw*.6),span=Math.min(800,Math.ceil(hx/bw)+2),best=null,bs=1e9;
+  for(var i=Math.max(0,lo-span);i<=Math.min(n-1,hi+span);i++){var c=candles[i];if(!c)continue;var cx=V0.t2x(c.t);if(!isFinite(cx))continue;var dx=Math.abs(cx-p.x);if(dx>hx)continue;
+    var L=[c.h,c.l,Math.max(c.o,c.c),Math.min(c.o,c.c)];for(var k=0;k<4;k++){var pr=L[k];if(pr==null||!isFinite(pr))continue;var dy=Math.abs(V0.p2y(pr)-p.y);if(dy>R)continue;var sc=dy+dx*.15;if(sc<bs){bs=sc;best={t:c.t,p:pr}}}}
+  if(best){D.snapPt={t:best.t,p:best.p,V:V0};return best}return q}
 function dkeep(){return ui.tool}
 var api0x={
   tool:function(){return D.tool},
@@ -2133,8 +2134,13 @@ var api0x={
   dmove:function(p){var q=dpt(p),d;if(D.cur||(D.drag&&D.drag.kind==="h"))q=magSnap(q,p);
     if(D.cur){d=D.cur;var i=d.type==="hline"||d.type==="vline"?0:d.type==="rr"?1:1;
       if(d.type==="hline"||d.type==="vline")setH(d,0,q.t,q.p);else if(d.type==="rr"){var qp=Math.round(q.p);if(qp!==d.pts[0].p)d.dir=qp>d.pts[0].p?1:-1;setH(d,1,q.t,q.p);d.pts[2].p=Math.round(d.pts[0].p-(d.pts[1].p-d.pts[0].p)/2);rrFix(d)}else setH(d,1,q.t,q.p)}
-    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{var dt=q.t-D.drag.last.t,dp=Math.round(q.p-D.drag.last.p);D.drag.last={t:q.t,p:D.drag.last.p+dp};/* ganze Ticks: Zeichnungen bleiben genau auf dem Preis (10.12.2026) */
-      d.pts.forEach(function(pt){if(d.type!=="hline"&&d.type!=="zone")pt.t+=dt;if(d.type!=="vline")pt.p=Math.round(pt.p+dp)});}}
+    else if(D.drag){d=D.drag.d;if(D.drag.kind==="h")setH(d,D.drag.i,q.t,q.p);else{
+      /* ganze Zeichnung verschieben: vom Griffpunkt aus rechnen (kein Wegdriften), der Punkt der Zeichnung, der dem Finger am nächsten lag, rastet am Magnet ein */
+      var DR=D.drag;if(!DR.base){DR.base=d.pts.map(function(pt){return{t:pt.t,p:pt.p}});DR.g0={t:DR.last.t,p:DR.last.p};var kb=0,kd=1e18;DR.base.forEach(function(pt,ix){var e=Math.abs(pt.p-DR.g0.p);if(e<kd){kd=e;kb=ix}});DR.k=kb}
+      var dtT=q.t-DR.g0.t,dpT=q.p-DR.g0.p;
+      if(d.type!=="vline"){var kp=DR.base[DR.k],tgt=kp.p+dpT,sn=magSnap({t:(d.type==="hline"||d.type==="zone")?q.t:kp.t+dtT,p:tgt},{x:(d.type==="hline"||d.type==="zone")?p.x:V0.t2x?V0.t2x(kp.t+dtT):p.x,y:V0.p2y(tgt)});if(sn!==null&&sn.p!==tgt&&D.snapPt)dpT=sn.p-kp.p}
+      dpT=Math.round(dpT);DR.last={t:q.t,p:DR.g0.p+dpT};
+      d.pts.forEach(function(pt,ix){var b0=DR.base[ix];if(d.type!=="hline"&&d.type!=="zone")pt.t=b0.t+dtT;if(d.type!=="vline")pt.p=Math.round(b0.p+dpT)})}}
     draw()},
   dhit:function(p){if(S.dHide||S.dLock)return false;var list=dl(),pw=V0.pw,i,j;
     var sd=list.filter(function(d){return d.id===D.sel})[0];
@@ -2358,7 +2364,7 @@ function tpoUI(){var T=tpoCfg();function ch(k,l){return '<button class="chip'+(T
   '<div class="sub" style="margin:10px 0 2px">TPO-Profil</div><div class="tfg">'+ch("tPOC","POC")+ch("tVAH","VAH")+ch("tVAL","VAL")+'</div>'+
   '<div class="sub" style="margin:10px 0 2px">Volumenprofil</div><div class="tfg">'+ch("vp","Anzeigen")+ch("vPOC","POC")+ch("vVAH","VAH")+ch("vVAL","VAL")+'</div>'+
   '<div class="sub" style="margin:10px 0 2px">Eröffnung, Schluss und Initial Balance</div><div class="tfg">'+ch("oc","Pfeile Eröffnung/Kurs")+ch("ib","Initial Balance")+'<label class="chip" style="display:inline-flex;align-items:center;gap:6px">IB-Farbe <input type="color" data-ibcol value="'+(T.ibCol||"#c2570c")+'" style="width:26px;height:20px;border:none;padding:0;background:none"></label></div>'+
-  '<div class="sub" style="margin:10px 0 2px">Bezug</div><div class="tfg"><button class="chip'+(T.ref!=="day"?' sel':'')+'" data-tref="us">US-Eröffnung 15:30</button><button class="chip'+(T.ref==="day"?' sel':'')+'" data-tref="day">Tagesbeginn 0:00</button></div><div class="sub" style="margin:4px 0 0">US: Eröffnung 9:30 New York, IB = erste Stunde bis 10:30, Schluss 16:00. Tagesbeginn: erste Stunde des Tages.</div>'}
+  '<div class="sub" style="margin:10px 0 2px">Bezug</div><div class="tfg"><button class="chip'+(T.ref==="day"?' sel':'')+'" data-tref="day">Handelsbeginn (erster TPO)</button><button class="chip'+(T.ref!=="day"?' sel':'')+'" data-tref="us">US-Eröffnung 15:30</button></div><div class="sub" style="margin:4px 0 0">Handelsbeginn: Eröffnung = erster Kurs des Tages, IB = die ersten beiden TPOs (erste Stunde). US: Eröffnung 9:30 New York, IB bis 10:30, Schluss 16:00.</div>'}
 function chLabel(ch){return MK[ch.mkt].n+" · "+(ch.type==="tpo"?"TPO":ch.tf)}
 function renderTF(){
   var ch=activeChart(),h='<div class="sub" style="margin-bottom:2px">Chart-Typ</div><div class="tfg"><button class="chip'+(ch.type==="candle"?' sel':'')+'" data-ty="candle">Kerzen / Footprint</button><button class="chip'+(ch.type==="tpo"?' sel':'')+'" data-ty="tpo">TPO + Volumenprofil</button></div>';
@@ -2665,7 +2671,7 @@ function renderSettings(){
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #70</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #71</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
