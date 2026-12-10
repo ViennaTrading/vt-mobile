@@ -427,7 +427,7 @@ function th(){var b=SCHEMES[S.scheme],o=S.cc;if(!o||(!o.up&&!o.dn&&!o.bg))return
   var t=Object.assign({},b);if(o.up){t.cUp=o.up;t.cUpB=o.up}if(o.dn){t.cDn=o.dn;t.cDnB=o.dn}if(o.bg)t.cbg=o.bg;THC.k=k;THC.v=t;return t}
 function ccO(){return S.cc||(S.cc={})}
 function sessDay(ms){var d=new Date(ms);return d.getFullYear()*400+d.getMonth()*32+d.getDate()}
-var ACCTS=[{id:"next",name:"Next Prop Trader 50K",feed:"Rithmic"}];
+var ACCTS=[{id:"next",name:"Next Prop Trader 50K",feed:"Rithmic"},{id:"sim",name:"Simulation (Rithmic Test)",feed:"Rithmic",sim:1}];/* sim (10.12.2026, Chris): dasselbe Testkonto wie in der Station – zum Prüfen der Übergabe */
 var FIRMS=[["Next Prop Trader"],["Apex Trader Funding"],["Topstep"],["Tradeify"],["Take Profit Trader"],["Alpha Futures"],["Bulenox"],["My Funded Futures"],["FundedNext Futures"],["Elite Trader Funding"],["Lucid Trading"],["TradeDay"],["Funded Futures Network"],["Legends Trading"],["Blusky"],["Top One Futures"],["Phidias"],["Eigenes Konto"]],RSYS=["Rithmic 01","Rithmic 04 Colo","Rithmic Paper Trading","Rithmic Test"],FEEDS=["Rithmic","DXFeed","CQG","Tradovate"];
 function accList(){return ACCTS.concat(S.xacc||[])}
 function subHash(str){var h=7;for(var i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))%9973;return h}
@@ -436,7 +436,7 @@ function ensureSubs(a){S.subs=S.subs||{};if(!S.subs[a.id])return [];/* (09.12.20
 function tAccts(){var out=[];accList().forEach(function(a){if(!S.conn[a.id])return;(S.subs&&S.subs[a.id]||[{id:a.id,name:a.name}]).forEach(function(x){out.push({id:x.id,name:x.name,feed:a.feed,login:a.id})})});return out}
 function cpAll(){var out=[];accList().forEach(function(a){var L=S.subs&&S.subs[a.id];if(!L&&S.conn[a.id])L=ensureSubs(a);if(!L)return;L.forEach(function(x){out.push({id:x.id,name:x.name,feed:a.feed,login:a.id,lname:a.name,off:!S.conn[a.id]})})});return out}
 function accOn(id){id=String(id);if(S.conn[id.split(":")[0]])return true;return Object.keys(S.subs||{}).some(function(k){return S.conn[k]&&(S.subs[k]||[]).some(function(x){return x.id===id})})}
-function accShort(a){if(!a)return "–";return a.id==="next"?"Next 50K":a.name}
+function accShort(a){if(!a)return "–";return a.id==="next"?"Next 50K":a.sim?"Simulation":a.name}
 function accSet(id){return(S.accSet&&S.accSet[id])||{feedOn:true,auto:true}}
 function accSetW(id){var m=S.accSet||(S.accSet={});return m[id]||(m[id]={feedOn:true,auto:true})}
 function acctName(){var L=tAccts();if(!L.length)L=accList();var a=L.filter(function(x){return x.id===S.acct})[0]||L[0];return a.name}
@@ -674,7 +674,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("9.12. #61");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #62");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2592,7 +2592,7 @@ function renderSettings(){
   h+='<div style="text-align:right;padding:4px 0 6px"><button class="chip sel" data-tg="minigo">Mini-Player jetzt starten</button></div>'+(S.mini?'<div id="miniStat" class="sub" style="padding:0 0 6px;color:var(--tx)">'+(MP.msg||"")+'</div><div id="miniHost" style="margin:2px 0 8px"></div>':'')+'<div class="sub" style="padding-bottom:6px">Ob das Fenster beim Wegwischen von selbst erscheint, entscheidet iOS. Sonst einmal „jetzt starten“ tippen und dann wegwischen. Orders mit Stop und Ziel liegen bei Rithmic und laufen auch ohne App; der Copy-Trader braucht die laufende App.</div>';
   h+=head("Info");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 9.12. #61</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #62</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -3009,7 +3009,8 @@ function handCp(c){try{if(!c||typeof c!=="object"||typeof c.m!=="string"||!Array
   var fol=[];c.f.slice(0,20).forEach(function(x){if(!Array.isArray(x))return;var a=id(x[0]),k=Number(x[1]);if(!a||a===m)return;fol.push({a:a,mult:k>0&&k<=20?k:1})});
   return{n:typeof c.n==="string"&&c.n.trim()?c.n.trim().slice(0,40):"Station",m:m,o:c.o===1,f:fol}}catch(e){return null}}
 function parseCode(t){try{t=String(t||"").trim();var m=/rith=([^&\s]+)/.exec(t);if(m)t=m[1];var j=JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));var o={};["system","gateway","user","account","market"].forEach(function(k){if(typeof j[k]==="string")o[k]=j[k].slice(0,80)});o.cp=handCp(j.cp);return o}catch(e){return null}}
-function gatewayByName(n){for(var i=0;i<GATEWAYS.length;i++)if(GATEWAYS[i].name===n||GATEWAYS[i].uri===n)return GATEWAYS[i];return null}
+function gwHost(u){var m=/^wss?:\/\/([^\/:]+)/i.exec(String(u||""));return m?m[1].toLowerCase():""}
+function gatewayByName(n){var h=gwHost(n);for(var i=0;i<GATEWAYS.length;i++)if(GATEWAYS[i].name===n||GATEWAYS[i].uri===n||(h&&gwHost(GATEWAYS[i].uri)===h))return GATEWAYS[i];return null}
 
 return{encode:encode,decode:decode,rawFields:rawFields,Plant:Plant,GATEWAYS:GATEWAYS,SYSTEMS:SYSTEMS,MARKETS:MARKETS,listSystems:listSystems,connect:connect,disconnect:disconnect,state:function(){return CONN&&CONN.st},bars:bars,tradesReplay:tradesReplay,book:book,workingOrders:workingOrders,ORD:ORD,checkLimit:checkLimit,rootOf:rootOf,copy:{arm:cpArm,stop:cpStop,tick:cpTick,state:function(){return CP}},
   lock:{left:lockLeft,open:function(){LK.until=Date.now()+LOCKMS},close:function(){LK.until=0}},
@@ -3019,6 +3020,9 @@ return{encode:encode,decode:decode,rawFields:rawFields,Plant:Plant,GATEWAYS:GATE
 /* ----- Login (Rithmic / DXFeed) ----- */
 var LGS={},LGW={};
 function acctById(id){return accList().filter(function(a){return a.id===id})[0]}
+/* Übergabe (10.12.2026): das Konto nach dem Rithmic-System wählen – ein Testkonto darf nie die Zugangsdaten von Next überschreiben */
+function handAcct(sys){var L=accList().filter(function(a){return a.feed==="Rithmic"}),f=function(fn){return L.filter(fn)[0]};sys=String(sys||"");
+  return (/test/i.test(sys)&&f(function(a){return a.sim}))||(/apex/i.test(sys)&&f(function(a){return /apex/i.test(a.name||"")}))||(/paper/i.test(sys)&&f(function(a){return a.id==="next"}))||f(function(a){return !a.sim})||accList()[0]}
 function lgOut(id){SESS=null;try{if(LGW[id])LGW[id].close()}catch(e){}try{if(S.cred&&S.cred[id]&&S.cred[id].real){RITH.disconnect("manuell");S.cred[id].real=false}}catch(e){}delete LGW[id];S.conn[id]=false;var a=acctById(id);if(a)a.mode=null;saveS()}
 var CPW={hand:false,err:null,lock:null};
 var HANDRAW=(/[#&]rith=([^&]+)/.exec(location.hash||"")||[])[1]||"";var HAND=RITH.readHandover();if(HAND&&HAND.account)S.rAcct=HAND.account;
@@ -3053,8 +3057,8 @@ function autoLogin(why){if(rithLive()||$("lg").classList.contains("open")||Date.
   SEC.load(id).then(function(c){if(!c||!c.pw||rithLive()){splash(false);return}c.id=id;silentLogin(c,why||"start")},function(){splash(false)})}
 function openLogin(id){
   var a=acctById(id);if(!a)return;var c=(S.cred&&S.cred[id])||{};/* Vorgabe wie in Chris' Station-Profilen (9.12.2026): beide Firmen über Chicago */
-  var fsys=/apex/i.test(a.name||"")?"Apex":/next/i.test(a.name||"")?"Rithmic Paper Trading":RSYS[0];
-  LGS={id:id,feed:a.feed,sys:c.sys||fsys,user:c.user||"",url:c.url||"",gw:c.gw||"Chicago"};
+  var fsys=a.sim?"Rithmic Test":/apex/i.test(a.name||"")?"Apex":/next/i.test(a.name||"")?"Rithmic Paper Trading":RSYS[0];
+  LGS={id:id,feed:a.feed,sys:c.sys||fsys,user:c.user||"",url:c.url||"",gw:c.gw||(a.sim?"Rithmic Test (rituz00100)":"Chicago")};
   if(HAND){if(HAND.system)LGS.sys=HAND.system;if(HAND.user)LGS.user=HAND.user;if(HAND.gateway)LGS.gw=(RITH.gatewayByName(HAND.gateway)||{}).name||LGS.gw;LGS.hand=true;HAND=null}
   renderLogin("");if(SAVED[id])SEC.load(id).then(function(c){if(!c||LGS.id!==id||!$("lgp")||$("lgp").value)return;if(!LGS.hand){$("lgu").value=c.user;LGS.user=c.user;if($("lgsys"))$("lgsys").value=c.sys;LGS.sys=c.sys;if($("lggw"))$("lggw").value=c.gw;LGS.gw=c.gw}$("lgp").value=c.pw;c.pw=null})}
 function renderLogin(err,busy){
@@ -3102,7 +3106,7 @@ $("lgc").addEventListener("click",function(e){
   if(b.id==="lgforget"){var fid=LGS.id;SEC.forget(fid).then(function(){delete SAVED[fid];autoFlag();LGS.rem=false;renderLogin("Gespeicherte Anmeldung gelöscht.")});return}
   if(b.dataset.lgf){LGS.user=$("lgu").value;LGS.url=$("lgw")?$("lgw").value:LGS.url;LGS.feed=b.dataset.lgf;renderLogin("");return}
   if(b.id==="lgcodeb"&&!$("lgcode").value.trim()){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){if(!t){$("lgerr").textContent="Zwischenablage ist leer.";return}$("lgcode").value=t;b.click()},function(){$("lgerr").textContent="Zwischenablage nicht lesbar – Code bitte ins Feld einfügen."});else $("lgerr").textContent="Code bitte ins Feld einfügen.";return}
-  if(b.id==="lgcodeb"){var cd=RITH.parseCode($("lgcode").value);if(!cd){$("lgerr").textContent="Der Code ist nicht lesbar.";return}if(cd.system)LGS.sys=cd.system;if(cd.user)LGS.user=cd.user;var gg=cd.gateway&&RITH.gatewayByName(cd.gateway);if(gg)LGS.gw=gg.name;LGS.hand=true;if(cd.cp)takeCp(cd.cp);renderLogin("Code übernommen – jetzt nur noch das Passwort eingeben."+(cd.cp?" Copy-Gruppe „"+cd.cp.n+"“ übernommen (aus).":""));return}
+  if(b.id==="lgcodeb"){var cd=RITH.parseCode($("lgcode").value);if(!cd){$("lgerr").textContent="Der Code ist nicht lesbar.";return}var ha=cd.system&&handAcct(cd.system);if(ha&&ha.id!==LGS.id&&(ha.sim||(acctById(LGS.id)||{}).sim))LGS.id=ha.id;if(cd.system)LGS.sys=cd.system;if(cd.user)LGS.user=cd.user;var gg=cd.gateway&&RITH.gatewayByName(cd.gateway);if(gg)LGS.gw=gg.name;LGS.hand=true;if(cd.cp)takeCp(cd.cp);renderLogin("Code übernommen – jetzt nur noch das Passwort eingeben."+(cd.cp?" Copy-Gruppe „"+cd.cp.n+"“ übernommen (aus).":""));return}
   if(b.id==="lgsl2"){var g1=RITH.gatewayByName($("lggw").value);if(!g1){$("lgerr").textContent="Erst ein Gateway wählen.";return}LGS.user=$("lgu").value;LGS.sys=$("lgsys").value;LGS.gw=g1.name;$("lgerr").textContent="Lade Systeme …";
     RITH.listSystems(g1.uri).then(function(l){LGS.sysList=l;renderLogin(l.length+" Systeme geladen – im Feld System auswählen.");$("lgu").value=LGS.user}).catch(function(e){$("lgerr").textContent="Systeme nicht ladbar: "+e.message});return}
   if(b.id==="lgx"){$("lg").classList.remove("open");return}
@@ -3160,7 +3164,7 @@ try{if(S.vp!==undefined)ui.vp=!!S.vp;if(S.lines!==undefined)ui.lines=!!S.lines;i
 /* (09.12.2026, Chris) nur echte Daten: beim Start ist nichts verbunden (das Passwort liegt nur im Arbeitsspeicher), erfundene Konten aus älteren Fassungen fliegen raus */
 S.conn={};S.subs={};accList().forEach(function(a){a.mode=null});if(S.acct&&String(S.acct).indexOf(":")>=0)S.acct="";
 if(S.cp&&S.cp.groups){S.cp.groups.forEach(function(g){if(String(g.master||"").indexOf(":")>=0)g.master="";g.fol=(g.fol||[]).filter(function(f){return String(f.a).indexOf(":")<0})});var _g=S.cp.groups.filter(function(g){return g.id===S.cp.act})[0];if(S.cp.on&&(!_g||!_g.master||!_g.fol.length))S.cp.on=false}
-applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=accList().filter(function(a){return a.feed==="Rithmic"})[0]||accList()[0];if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",function(){saveS();BK.save(true);ksSaveLive()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")ksSaveLive()});document.addEventListener("visibilitychange",saveS);
+applyScheme();setMarket(MK[S.mkt]?S.mkt:"NQ");$("tVP").classList.toggle("off",!ui.vp);$("tLN").classList.toggle("off",!ui.lines);hsync();buildLUT();renderDUI();if(HAND){setTimeout(function(){var l=handAcct(HAND.system);if(l){LGS={};openLogin(l.id);try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}},400)}window.addEventListener("pagehide",function(){saveS();BK.save(true);ksSaveLive()});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")ksSaveLive()});document.addEventListener("visibilitychange",saveS);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&!rithLive()&&(SESS||Object.keys(SAVED).length)){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}if(document.visibilityState==="visible")setTimeout(function(){if(!rithLive()&&SESS)autoLogin("zurück")},3000)});
 window.addEventListener("pageshow",function(e){if(e.persisted&&!rithLive()&&SESS){AUTOTRY=0;setTimeout(function(){autoLogin("zurück")},600)}});
 loadSaved().then(function(){autoFlag();var has=Object.keys(SAVED).some(function(k){return SAVED[k].auto&&acctById(k)});if(HAND||!has){splash(false);return}splash(true);setTimeout(function(){autoLogin("start")},300)},function(){splash(false)});
