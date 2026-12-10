@@ -706,7 +706,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #77");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("10.12. #78");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2706,8 +2706,9 @@ function renderSettings(){
   if(pc){h+=row("Sperren nach",seg("pinAfter",[["0","sofort"],["5","5 min"],["15","15 min"],["60","1 h"]],String(pc.after==null?5:pc.after)),"So lange darf die App im Hintergrund sein, ohne dass die PIN wieder gefragt wird.");
     h+='<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:4px 0 8px"><button class="chip" data-pin="chg">PIN ändern</button><button class="chip sel" data-pin="lock">Jetzt sperren</button></div>'}}
   h+=head("Info");
+  h+=row("Verbindungs-Protokoll","<span class='sub'>"+(conLogTxt()||"noch nichts")+"</span>","Wann die Rithmic-Verbindung abriss, warum, und ob die Seite gerade im Hintergrund war – bitte als Screenshot schicken");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #77</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #78</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
@@ -2839,7 +2840,7 @@ function connect(o,hooks){
   if(CONN)disconnect("neu");
   var st=newState(),c={st:st,order:null,tick:null,pnl:null,live:true,hooks:hooks||{},opt:o};CONN=c;st.state="connecting";
   var ch=function(){if(c.hooks.change)c.hooks.change(st)};
-  var onClose=function(name){return function(reason){if(CONN===c&&st.state==="connected"){st.state="lost";st.error=name+": "+reason;ch()}}};
+  var onClose=function(name){return function(reason){if(CONN===c&&st.state==="connected"){st.state="lost";st.error=name+": "+reason;try{conLog("getrennt – "+name+": "+reason)}catch(e){}ch()}}};
   var orderPlant=new Plant(o.uri,{WS:o.WS,onClose:onClose("Order")});c.order=orderPlant;
   var pw=o.password;o._pw=pw;o.password=null;
   return orderPlant.connect().then(function(){return orderPlant.login({user:o.user,password:pw,system:o.system,infra:2})}).then(function(login){
@@ -3245,6 +3246,18 @@ document.addEventListener("keydown",function(ev){if(!PINL.mode)return;if(/^\d$/.
 document.addEventListener("visibilitychange",function(){var c=pinCfg();if(!c)return;if(document.visibilityState==="hidden"){if(!PINL.locked)PINL.hid=Date.now()}else if(!PINL.locked&&PINL.hid&&Date.now()-PINL.hid>=(c.after||0)*60000){pinLock()}});
 window.addEventListener("pageshow",function(e){var c=pinCfg();if(c&&e.persisted&&!PINL.locked&&PINL.hid&&Date.now()-PINL.hid>=(c.after||0)*60000)pinLock()});
 if(pinCfg())PINL.locked=true;
+/* 10.12.2026 (#78, Chris: „Mini-Player aktiv, trotzdem Verbindung verloren – wie kann das sein?"): bisher wurde nur beim Zurückholen der Seite neu verbunden.
+   Jetzt: Verbindungs-Protokoll (Konto › Verbindungs-Protokoll) und selbstständiges Neuverbinden, sobald die Verbindung weg ist – auch im Hintergrund,
+   solange iOS die Seite rechnen lässt. Nicht nach „auf einem anderen Gerät angemeldet“ (sonst würde die Station abgemeldet). */
+function conLog(t){try{var a=JSON.parse(localStorage.getItem("vtm_conlog")||"[]"),d=new Date();a.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t+(document.visibilityState==="hidden"?" (Hintergrund"+(typeof MP!=="undefined"&&MP.on?", Mini-Player":"")+")":""));localStorage.setItem("vtm_conlog",JSON.stringify(a.slice(-14)))}catch(e){}}
+function conLogTxt(){try{return JSON.parse(localStorage.getItem("vtm_conlog")||"[]").slice(-8).reverse().join("<br>")}catch(e){return ""}}
+var REC={n:0,at:0};
+function reconWatch(){var st=RITH.state();if(!st||st.state!=="lost"||!SESS){if(st&&st.state==="connected")REC.n=0;return}
+  if(/anderen Gerät/.test(st.error||""))return;
+  var wait=[2000,5000,10000,20000,30000][Math.min(REC.n,4)];if(Date.now()-REC.at<wait)return;REC.at=Date.now();REC.n++;
+  conLog("verbinde neu (Versuch "+REC.n+")");AUTOTRY=0;autoLogin("neu")}
+setInterval(reconWatch,1500);
+document.addEventListener("visibilitychange",function(){conLog(document.visibilityState==="hidden"?"Seite im Hintergrund":"Seite wieder vorne")});
 function autoLogin(why){if(PINL.locked){PINL.pend=PINL.pend||why||"start";return}if(rithLive()||$("lg").classList.contains("open")||Date.now()-AUTOTRY<20000)return;
   if(SESS&&acctById(SESS.id)){AUTOTRY=Date.now();silentLogin(SESS,why);return}
   var id=Object.keys(SAVED).filter(function(k){return SAVED[k].auto&&acctById(k)})[0];if(!id)return;AUTOTRY=Date.now();
@@ -3284,12 +3297,12 @@ var SPP=0;function splash(on,txt,pct){var e=$("vtSplash");if(!e)return;var bar=e
   if(pct!=null){SPP=Math.max(SPP,Math.min(100,pct));bar.classList.add("det");bar.style.setProperty("--p",SPP+"%");cnt.textContent=Math.round(SPP)+" %"}
   if(on){e.classList.remove("out");e.style.display="flex"}else if(e.style.display!=="none"){if(pct==null&&SPP<100){SPP=100;bar.classList.add("det");bar.style.setProperty("--p","100%");cnt.textContent="100 %"}e.classList.add("out");setTimeout(function(){e.style.display="none";e.classList.remove("out");SPP=0},500)}}
 function silentLogin(c,why){var a=acctById(c.id);if(!a){splash(false);return}var g0=RITH.gatewayByName(c.gw);if(!g0){splash(false);openLogin(c.id);return}
-  LGS={id:c.id,feed:"Rithmic",sys:c.sys,user:c.user,url:"",gw:c.gw,auto:why,rem:!!SAVED[c.id]};splash(true,why==="zurück"?"Verbinde wieder mit Rithmic …":"Verbinde mit Rithmic …",10);var cr=setInterval(function(){if(SPP<45)splash(true,null,SPP+2);else clearInterval(cr)},300);var pw=c.pw;c=Object.assign({},c);delete c.pw;
+  LGS={id:c.id,feed:"Rithmic",sys:c.sys,user:c.user,url:"",gw:c.gw,auto:why,rem:!!SAVED[c.id]};splash(true,why==="zurück"||why==="neu"?"Verbinde wieder mit Rithmic …":"Verbinde mit Rithmic …",10);var cr=setInterval(function(){if(SPP<45)splash(true,null,SPP+2);else clearInterval(cr)},300);var pw=c.pw;c=Object.assign({},c);delete c.pw;
   var to=setTimeout(function(){splash(false)},45000);
   RITH.connect({uri:g0.uri,user:c.user,password:pw,system:c.sys},{change:function(){posWatch();if(page===3)renderAcc()},quote:function(){if(page===3)rithQuotes()},trade:rithTrade}).then(function(st){
-    clearInterval(cr);rithOk(st,c.id,c.gw,c.sys,c.user,pw,!!SAVED[c.id],null,true);pw=null;splash(true,"Lade Chart …",50);var t0=Date.now();
+    clearInterval(cr);conLog("verbunden"+(why&&why!=="start"?" ("+why+")":""));rithOk(st,c.id,c.gw,c.sys,c.user,pw,!!SAVED[c.id],null,true);pw=null;splash(true,"Lade Chart …",50);var t0=Date.now();
     (function wait(){var ch=activeChart();if((ch&&ch.live&&!ch.loading)||Date.now()-t0>20000){clearTimeout(to);splash(true,"Fertig",100);setTimeout(function(){splash(false)},250);return}splash(true,null,Math.min(95,50+(Date.now()-t0)/200));setTimeout(wait,250)})()},
-  function(e){pw=null;clearInterval(cr);clearTimeout(to);splash(false);openLogin(LGS.id);LGS.user=c.user;LGS.sys=c.sys;LGS.gw=c.gw;renderLogin(String(e.message||e)+" (automatische Anmeldung)")})}
+  function(e){pw=null;clearInterval(cr);clearTimeout(to);splash(false);conLog("Anmeldung fehlgeschlagen: "+String(e&&e.message||e));if(why==="neu")return;openLogin(LGS.id);LGS.user=c.user;LGS.sys=c.sys;LGS.gw=c.gw;renderLogin(String(e.message||e)+" (automatische Anmeldung)")})}
 function lgDone(ok,mode,msg){
   var id=LGS.id,a=acctById(id);
   if(!ok){renderLogin(msg||"Anmeldung fehlgeschlagen");return}
