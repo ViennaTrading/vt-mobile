@@ -712,7 +712,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("11.12. #96");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("11.12. #97");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -2230,7 +2230,13 @@ function setH(d,i,t,p){p=Math.round(p);var P=d.pts;
 function lbl(g,txt,x,y,col,al){g.font="bold 10px -apple-system,sans-serif";g.textAlign=al||"left";g.textBaseline="middle";g.fillStyle=col;g.fillText(txt,x,y)}
 function money(tk){return fdRaw(tk*TV*(ui.qty||1),true)}
 function tkT(v){return (v>0?"+":v<0?"−":"")+Math.abs(v)+" T"}
-function drawDrawings(g,pw,ph,ps,bw){if(D.snapPt&&D.snapPt.V===V0&&(D.cur||D.drag)&&V0.t2x){var sx=V0.t2x(D.snapPt.t),sy=V0.p2y(D.snapPt.p);if(isFinite(sx)&&isFinite(sy)){g.save();g.strokeStyle="#fff";g.lineWidth=1.5;g.beginPath();g.arc(sx,sy,6,0,7);g.stroke();g.restore()}}
+function drawDrawings(g,pw,ph,ps,bw){
+  /* #97 (11.12.2026, Chris): beim Einzeichnen des CRV-Werkzeugs eine waagrechte Hilfslinie über die ganze Breite am Finger-Preis (mit Preis),
+     dazu schwach die Einstiegslinie – nach dem Loslassen (D.cur leer) ist sie wieder weg */
+  if(D.cur&&D.cur.type==="rr"&&V0.p2y){var hp=D.cur.pts,hl=[[hp[0].p,.35]];if(hp[1]&&hp[1].p!==hp[0].p)hl.push([hp[1].p,.9]);
+    g.save();g.beginPath();g.rect(0,0,pw,ph);g.clip();g.lineWidth=1;g.setLineDash([6,4]);g.font="bold 10px -apple-system,sans-serif";g.textAlign="right";g.textBaseline="bottom";
+    hl.forEach(function(L){var y=V0.p2y(L[0]);g.globalAlpha=L[1];g.strokeStyle="#fff";g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.stroke();var tx=fp(Math.round(L[0])),w=g.measureText(tx).width+8;g.fillStyle="rgba(14,14,20,.92)";g.fillRect(pw-w-2,y-15,w,14);g.fillStyle="#fff";g.fillText(tx,pw-6,y-2)});
+    g.restore()}if(D.snapPt&&D.snapPt.V===V0&&(D.cur||D.drag)&&V0.t2x){var sx=V0.t2x(D.snapPt.t),sy=V0.p2y(D.snapPt.p);if(isFinite(sx)&&isFinite(sy)){g.save();g.strokeStyle="#fff";g.lineWidth=1.5;g.beginPath();g.arc(sx,sy,6,0,7);g.stroke();g.restore()}}
   var list=S.dHide?[]:dl(),c=th();V0.dgeo=[];
   list.forEach(function(d){
     var G=dGeo(d,pw),a=G[0],b=G[1],col=d.col,P=d.pts,sel=D.sel===d.id,Y=V0.p2y;
@@ -2867,7 +2873,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #96</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #97</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
