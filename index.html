@@ -712,7 +712,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("11.12. #95");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("11.12. #96");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1022,6 +1022,12 @@ var KAL={};
 function calShift(big,m1,PM,key){var agg={},need=Math.max(1,Math.round(PM/60000*.8));m1.forEach(function(r){var k=Math.floor(r.t/PM)*PM,a=agg[k];if(!a)agg[k]={h:r.h,l:r.l,n:1};else{if(r.h>a.h)a.h=r.h;if(r.l<a.l)a.l=r.l;a.n++}});
   var best=0,bs=-1,bn=0;[0,PM,-PM,2*PM,-2*PM].forEach(function(d){var n=0,ok=0;big.forEach(function(b){var a=agg[b.t+d];if(!a||a.n<need)return;n++;if(Math.abs(a.h-b.h)<1e-6&&Math.abs(a.l-b.l)<1e-6)ok++});var sc=n?ok/n:0;if(n>=5&&sc>bs){bs=sc;best=d;bn=n}});
   if(bs<.6)best=0;KAL[key]={d:best/60000,score:Math.round(Math.max(0,bs)*100),n:bn};return best}
+/* #96 (11.12.2026, Chris): „Tage“ = Handelstage ab 0 Uhr. 1 Tag = heute ab 0 Uhr (vorher 24 h zurück → halber Vortag dabei). Sa/So zählen nicht;
+   am Wochenende (vor der Sonntagseröffnung) gilt der Freitag als heutiger Handelstag. */
+function tradeDayStart(days){var d=new Date();d.setHours(0,0,0,0);var wd=d.getDay(),h=new Date().getHours();
+  if(wd===6)d.setDate(d.getDate()-1);else if(wd===0&&h<23)d.setDate(d.getDate()-2);
+  for(var k=1;k<days;k++){d.setDate(d.getDate()-1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1)}
+  return Math.floor(d.getTime()/1000)}
 function hybridBars(base,from,now,per){var P=per*60,rec=Math.max(from,Math.floor((now-10*86400)/P)*P);
   return Promise.all([RITH.bars(base,from,now+60,2,per),RITH.bars(base,rec,now+60,2,1)]).then(function(r){var big=r[0],m1=r[1];if(!m1.length)return big;
     var d=calShift(big,m1,P*1000,base+" "+per+" min"),cut=rec*1000;
@@ -1039,8 +1045,9 @@ function loadChartLive(ch,soft){var m=MK[ch.mkt],q=liveQ(ch.mkt),tk=m.tick,px=Ma
   if(ch.type==="tpo"){var nd=new Date(),mid0=new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()).getTime(),d0=mkDay(mid0);d0.o=d0.c=d0.h=d0.l=px;if(!soft){ch.candles=[d0];ch.cur=d0;ch.baseT=mid0}
     hybridBars(base,now-days*86400-86400,now,30).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestTPO(ch,rows,tk,days,d0);fin()},bad);return}
   var t0=Math.floor(Date.now()/(ts*1000))*ts*1000;if(!soft){ch.cur={t:t0,o:px,h:px,l:px,c:px,vol:0,fp:{}};ch.candles=[ch.cur];ch.baseT=t0}
-  var type,per,from;if(ts<60){type=1;per=ts;from=now-Math.min(4*3600,ts*1500)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=(ts>=900&&ts%60===0)?ts/60:1;var mxd=Math.max(1,Math.floor(MAXBARS*ts/(23*3600)));from=now-Math.min(Math.min(365,mxd)*86400,Math.max(days*86400,130*ts))}
-  (type===2&&per>1?hybridBars(base,from,now,per):RITH.bars(base,from,now+60,type,per)).then(function(rows){if(ch.gen!==gen||!ch.live)return;ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
+  var type,per,from;/* #96: Sekundencharts mindestens 2 Handelstage (vorher nur 4 h), höchstens 30.000 Kerzen (1 s ≈ 8 h) */
+  if(ts<60){type=1;per=ts;from=Math.max(tradeDayStart(Math.max(2,days)),now-30000*ts)}else if(ts>=86400){type=3;per=1;from=now-(ts>86400?600:200)*86400}else{type=2;per=(ts>=900&&ts%60===0)?ts/60:1;var mxd=Math.max(1,Math.floor(MAXBARS*ts/(23*3600)));from=Math.max(now-Math.min(365,mxd)*86400,tradeDayStart(days))}
+  (type===2&&per>1?hybridBars(base,from,now,per):RITH.bars(base,from,now+60,type,per)).then(function(rows){if(ch.gen!==gen||!ch.live)return;if(type!==3){var f0=Math.floor(from/ts)*ts*1000;rows=rows.filter(function(r){return r.t>=f0})}ksSave(ch,base,rows);ingestCandles(ch,rows,tk,ts);fin()},bad)}
 function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
@@ -2860,7 +2867,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #95</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #96</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
