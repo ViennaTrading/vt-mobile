@@ -328,6 +328,10 @@ header{padding:4px 10px 0}
 #vtSplash .vs-info{position:relative;font-size:13px;letter-spacing:.06em;color:rgba(244,244,247,.6);margin-top:-6px}
 #vtSplash{overflow:hidden;padding:0 16px;box-sizing:border-box}.dscale{height:10px;border-radius:6px;margin:10px 0 8px}.ccin{width:46px;height:30px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:none;padding:2px}.csp{display:block;height:6px;border-radius:3px;margin:0 0 3px;width:100%}#hcs .chip,.chips button:has(.csp){display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:auto;min-height:36px;padding:5px 10px!important}.cspg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:2px 0 6px}.cspg button{display:flex;flex-direction:column;gap:4px;align-items:stretch;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;text-align:left}.cspg button i{display:block;height:8px;border-radius:4px}.cspg button.on{border-color:var(--tx,#e4e4ec);background:rgba(255,255,255,.1)}.cwrap.swsrc{outline:2px dashed rgba(255,255,255,.55);outline-offset:-2px;opacity:.75}.cwrap.swtg{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px}
 #vtSplash .vs-logo{width:min(64vmin,80vw,620px);max-width:100%;flex:none}#vtSplash .vs-logo img{max-width:100%;object-fit:contain;clip-path:circle(46.5% at 50% 49.5%);-webkit-clip-path:circle(46.5% at 50% 49.5%)}#vtSplash .vs-bar{width:min(64vmin,80vw,620px);max-width:100%}#vtSplash .vs-slogan{font-size:clamp(14px,4.4vw,32px);letter-spacing:.16em;max-width:100%;box-sizing:border-box}
+.tkin{width:64px;height:34px;text-align:center;font:600 16px -apple-system,sans-serif;font-variant-numeric:tabular-nums;background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:0}
+.tku{color:var(--mu);font-size:12px;margin-left:-2px}
+#acl{flex-wrap:wrap;row-gap:6px}#acl .acrow{flex:0 0 100%;display:flex;justify-content:center;gap:12px;min-width:0}#acl .acrow .i{max-width:62vw}
+.acc{border-top:1px solid var(--bd);padding-top:8px;margin-top:8px}.acc:first-of-type{border-top:0;margin-top:0;padding-top:0}
 #lgerr{margin-top:8px;font-size:12px;color:var(--loss);min-height:16px}
 </style>
 <div id="toast"></div><div id="lg"><div id="lgc"></div></div>
@@ -345,8 +349,8 @@ header{padding:4px 10px 0}
     <div class="prow"><span class="plab">Break-Even (Ticks im Plus)</span><div class="chips" id="bechips"><button data-be="0">±0</button><button data-be="1">+1</button><button data-be="2">+2</button><button data-be="3">+3</button><button data-be="4">+4</button><button data-be="5">+5</button></div></div>
     <div class="prow"><span class="plab">Stop und Target mitsenden</span><button class="tog on" id="tBr" aria-label="Bracket an oder aus"></button></div>
     <div id="brk">
-      <div class="prow"><span class="plab">Stop</span><div class="step"><button id="slm">−</button><b id="slv">–</b><button id="slp">+</button></div></div>
-      <div class="prow"><span class="plab">Target</span><div class="step"><button id="tpm">−</button><b id="tpv">–</b><button id="tpp">+</button></div></div>
+      <div class="prow"><span class="plab">Stop</span><div class="step"><button id="slm">−</button><input id="slv" class="tkin" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Stop in Ticks"><span class="tku">T</span><button id="slp">+</button></div></div>
+      <div class="prow"><span class="plab">Target</span><div class="step"><button id="tpm">−</button><input id="tpv" class="tkin" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="Target in Ticks"><span class="tku">T</span><button id="tpp">+</button></div></div>
       <div class="prow"><span class="plab" id="risk">–</span></div>
     </div>
     <div class="prow"><span class="plab">Bestätigung (2× tippen)</span><button class="tog" id="tCf" aria-label="Bestätigung an oder aus"></button></div>
@@ -707,7 +711,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("10.12. #90");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("11.12. #91");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1229,7 +1233,7 @@ function acStrip(){
   var l1='<span class="dt'+(on?' g':'')+'"></span><b>'+String(nm).replace(/</g,"&lt;")+'</b> <span class="m">'+(on?(rit?'verbunden · Rithmic live':'Rithmic getrennt'):'nicht verbunden')+'</span>';
   var l2='<span class="dt'+(cpon?' g':'')+'"></span>Copy-Trader <b>'+String(G.name||"").replace(/</g,"&lt;")+'</b> <span class="m">'+(cpon?'an · '+nf+' Folgekonto'+(nf===1?'':'en'):'aus')+'</span>';
   var lk=lkLeft(),ra=rAcct(),hl='<button class="lk'+(lk?' open':'')+'" data-a="lock" aria-label="Order-Schloss: '+(lk?'offen':'zu')+'">'+(lk?LKO:LKC)+'<span id="lkT"></span></button><button class="lk ey'+(S.hideAcct?' on':'')+'" data-a="eye" aria-label="Konten '+(S.hideAcct?'zeigen':'verdecken')+'">'+(S.hideAcct?EYC:EYO)+'</button><button class="lk ey'+(S.showTr?' on':'')+'" data-a="trd" aria-label="Trades im Chart '+(S.showTr?'ausblenden':'einblenden')+'">'+TRI+'</button>';
-  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button>'+(MICRO[SIMK]?'<button class="pm" data-a="cross" aria-label="Cross-Trading: im Micro handeln" style="'+(S.cross?'background:var(--buy);color:#fff;border-color:transparent':'')+'">'+(S.cross?'Micro '+MICRO[SIMK]:'Mini '+SIMK)+'</button>':'')+'<span class="i" data-a="racct"><span class="dt g"></span><b>'+String(acN(ra||"–")).replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b></span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'');
+  if(LIVEM){hl+='<button class="pm'+(PM.live?' live':'')+'" data-a="pm" aria-label="Probelauf oder LIVE">'+(PM.live?'LIVE':'Probelauf')+'</button>'+(MICRO[SIMK]?'<button class="pm" data-a="cross" aria-label="Cross-Trading: im Micro handeln" style="'+(S.cross?'background:var(--buy);color:#fff;border-color:transparent':'')+'">'+(S.cross?'Micro '+MICRO[SIMK]:'Mini '+SIMK)+'</button>':'')+'<div class="acrow"><span class="i" data-a="racct"><span class="dt g"></span>Konto <b>'+String(acN(ra||"–")).replace(/</g,"&lt;")+'</b></span>'+(RITH.copy.state().on?'<span class="i"><span class="dt g"></span>Copy <b>an</b> · '+RITH.copy.state().fol.length+' Folgekonto'+(RITH.copy.state().fol.length===1?'':'en')+'</span>':CPW.err?'<span class="i" style="color:var(--red)"><b style="color:var(--red)">Copy ✕</b></span>':'<span class="i"><span class="dt"></span>Copy <b>aus</b></span>')+'</div>';
     var CS=RITH.copy.state();
     l1='<span class="dt g"></span><b>'+String(acN(ra)).replace(/</g,"&lt;")+'</b> <span class="m">Rithmic live · Einstiege '+(PM.live?'LIVE':'im Probelauf')+'</span>';
     l2=(CS.on?'<span class="dt g"></span>Copy-Trader <b>'+(CS.exits?'nur noch Ausstiege':'läuft echt')+'</b> <span class="m">→ '+CS.fol.map(function(f){return acN(f.a)+" ×"+f.mult}).join(", ")+' · nur solange die App offen ist</span><br>'+(CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':''):CPW.err?'<b class="neg">'+acNs(CPW.err).replace(/</g,"&lt;")+'</b><br>':'')+'<span class="m">Schließen, Break-Even, Gegenrichtung und Orders löschen gehen immer echt an Rithmic. Neue Einstiege nur mit offenem Schloss.</span>'}
@@ -1251,10 +1255,9 @@ function renderTrade(){
   $("pxrow").style.display=ui.type==="mkt"?"none":"flex";$("pxv").textContent=fp(ui.px);
   $("tBr").classList.toggle("on",ui.bracket);$("brk").style.display=ui.bracket?"block":"none";
   $("tCf").classList.toggle("on",ui.confirm);
-  $("slv").textContent=ui.sl+" Ticks · "+pk(ui.sl);
-  $("tpv").textContent=ui.tp+" Ticks · "+pk(ui.tp);
+  if(document.activeElement!==$("slv"))$("slv").value=ui.sl;if(document.activeElement!==$("tpv"))$("tpv").value=ui.tp;
   var risk=ui.sl*TV*ui.qty,rew=ui.tp*TV*ui.qty,fee=FEE*2*ui.qty;
-  $("risk").textContent="Risiko "+fd(risk)+" · Ziel "+fd(rew)+" · CRV 1:"+(ui.tp/ui.sl).toFixed(1).replace(".",",")+" · Gebühren ca. "+fd(fee);
+  $("risk").textContent="Stop "+ui.sl+" T = "+pk(ui.sl)+" · Target "+ui.tp+" T = "+pk(ui.tp)+" · Risiko "+fd(risk)+" · Ziel "+fd(rew)+" · CRV 1:"+(ui.tp/ui.sl).toFixed(1).replace(".",",")+" · Gebühren ca. "+fd(fee);
   setHtml($("pinfo"),Pz.qty?'<b>'+(Pz.qty>0?"Long ":"Short ")+Math.abs(Pz.qty)+'</b> @ '+fp(Pz.avg)+' · <b class="'+(openPnl()>=0?"pos":"neg")+'">'+fd(openPnl(),true)+'</b>':'<span class="plab">Flat</span>');
   var bc=$("bC");bc.classList.toggle("flat",!Pz.qty);$("bBE").classList.toggle("flat",!Pz.qty);$("bBE").textContent="Break-Even"+(S.beTicks?" +"+S.beTicks:"");$("bBE2").textContent="Stop auf Break-Even"+(S.beTicks?" +"+S.beTicks:"");bc.classList.toggle("win",!!Pz.qty&&openPnl()>=0);bc.classList.toggle("los",!!Pz.qty&&openPnl()<0);
   var rv=document.querySelector('#params [data-a="rev"]');if(rv)rv.style.display=LIVEM?"none":"";
@@ -1272,6 +1275,7 @@ function renderOrders(){
     h+='<div class="row" style="margin-bottom:10px"><span class="plab">Target</span>'+(g===null?'<button class="btn2" style="flex:none;padding:0 14px" data-mk="tgt">Target setzen</button>':'<div class="step"><button data-bs="tgt,-'+MKT.stp+'">−</button><b class="tgt">'+fp(g)+'</b><button data-bs="tgt,'+MKT.stp+'">+</button></div>')+'</div>';
     h+='<div class="row" style="gap:6px"><button class="btn2" data-a="be">Stop auf Break-even</button><button class="btn2 red" data-a="flat">Schließen</button></div>';
   }
+  if(LIVEM&&rithLive()){$("ord").innerHTML=acNs(h+'</div>'+liveAcctCards());return}
   h+='</div><div class="card"><h3>Offene Orders</h3>';
   if(!orders.length)h+='<div class="empty">Keine Orders.</div>';
   orders.forEach(function(o){
@@ -1285,6 +1289,27 @@ function renderOrders(){
   });
   $("ord").innerHTML=acNs(h+'</div>');
 }
+/* #91 (Chris: „in den Orders für jedes Folgekonto sehen, wo wirklich Limits liegen; Verlauf und Positionen sind leer, obwohl ich heute 2 Trades gemacht habe"):
+   im Live-Betrieb je Konto der Anmeldung Position, offene Orders und die heutigen Ausführungen direkt aus den Rithmic-Meldungen. Bisher zeigte der Reiter
+   nur das aktive Konto und einen Verlauf, der nur im Probelauf gefüllt wurde. */
+function fillsOf(a){var st=RITH.state(),seen={},out=[];if(!st||!st.orders)return out;st.orders.forEach(function(o){var f=o.f||{};if(f[120001]!=="fill"&&f[153625]!==5)return;if(String(f[154008]||"")!==a)return;
+  var snap=f[110121]===1,q=Number(snap?f[154111]||f[110308]:f[110308])||0,px=Number(snap?f[110322]||f[110307]:f[110307])||0,sd=f[112003]===1?1:f[112003]===2?-1:0,ms=fTime(f);
+  if(!q||!px||!sd||!ms)return;var key=f[110300]+"|"+(f[110311]||ms);if(seen[key])return;seen[key]=1;out.push({ms:ms,sd:sd,q:q,px:px,c:String(f[110100]||"")})});
+  out.sort(function(x,y){return y.ms-x.ms});return out}
+function pxTxt(v){return Number(v).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function liveAcctCards(){var st=RITH.state(),ra=rAcct(),CS=RITH.copy.state(),fol={};(CS.fol||[]).forEach(function(f){fol[f.a]=f.mult});
+  var L=rAccts().slice().sort(function(x,y){return (x===ra?-2:fol[x]!=null?-1:0)-(y===ra?-2:fol[y]!=null?-1:0)}),h='<div class="card"><h3>Alle Konten · Orders und heutige Trades</h3>';
+  if(!L.length)h+='<div class="empty">Keine Konten.</div>';
+  L.forEach(function(a){var ps=(st.positions||{})[a]||{},pl=[];Object.keys(ps).forEach(function(k){var q=Number(ps[k].qty)||0;if(q)pl.push((q>0?"Long ":"Short ")+Math.abs(q)+" "+k+(ps[k].avg?" @ "+pxTxt(ps[k].avg):""))});
+    var W=RITH.workingOrders(st.orders,a),F=fillsOf(a),role=a===ra?"Hauptkonto":fol[a]!=null?"Folgekonto ×"+String(fol[a]).replace(".",","):"Konto";
+    h+='<div class="acc"><div class="row"><b>'+String(acN(a)).replace(/</g,"&lt;")+'</b><span class="sub">'+role+'</span></div>';
+    h+='<div class="sub" style="margin:2px 0 4px">Position: <b>'+(pl.length?pl.join(", "):"Flat")+'</b></div>';
+    if(W.length)W.forEach(function(w){var pr=w.type==="Stop"&&w.trigger?w.trigger:w.price;h+='<div class="oi"><span>'+(w.type==="Stop"?"Stop":w.type==="Limit"?"Limit":String(w.type||"Order"))+' '+(w.side==="buy"?"Kauf":"Verkauf")+' '+(w.qty||"")+' <span class="sub">'+String(w.contract||"")+'</span></span><span style="display:flex;align-items:center;gap:8px"><b>'+(pr?pxTxt(pr):"Markt")+'</b>'+(a===ra&&orders.some(function(o){return o.rid===w.id})?'<button class="x" data-cx="r'+w.id+'" aria-label="Order löschen">✕</button>':'')+'</span></div>'});
+    else h+='<div class="sub">Keine offenen Orders.</div>';
+    if(F.length){h+='<div class="sub" style="margin-top:6px">Heute ausgeführt ('+F.length+'):</div>';F.slice(0,12).forEach(function(x){h+='<div class="oi"><span>'+clk(x.ms,true)+' · '+(x.sd>0?"Kauf":"Verkauf")+' '+x.q+' <span class="sub">'+x.c+'</span></span><b>'+pxTxt(x.px)+'</b></div>'})}
+    else h+='<div class="sub" style="margin-top:6px">Heute noch keine Ausführung.</div>';
+    h+='</div>'});
+  return h+'</div>'}
 function cpCard(){
   if(LIVEM||rithLive()){var CS=RITH.copy.state();if(!CS.on&&!CPW.err&&!CS.ev.length)return '';
     var h0='<div class="card" style="margin-top:10px"><h3>'+UI("copy",15)+' Copy-Trader (echt)</h3>';
@@ -1470,13 +1495,20 @@ function posLines(g,V,x0,x1,yf){
   var a=[],q=Math.abs(Pz.qty);
   if(Pz.qty)a.push({p:Pz.avg,c:"#d4a514",tc:openPnl()>=0?th().gain:th().loss,t:(Pz.qty>0?"L ":"S ")+q+(S.pnlMode==="usd"?"  "+fd(openPnl(),true):S.pnlMode==="ticks"?"  "+(pnlHid()?"*****":pnlTicks()):""),d:[],w:2.6});
   var sg=Math.sign(Pz.qty),s=brP("stop"),gt=brP("tgt");
-  if(s!==null)a.push({p:s,c:th().sell2,t:"Stop  "+fd((s-Pz.avg)*sg*TV*q,true),d:[9,5],w:3.4,k:"stop"});
-  if(gt!==null)a.push({p:gt,c:th().buy2,t:"Target  "+fd((gt-Pz.avg)*sg*TV*q,true),d:[9,5],w:3.4,k:"tgt"});
-  orders.filter(function(o){return !o.br}).forEach(function(o){var buy=o.side==="B";a.push({p:o.p,c:buy?th().buy2:th().sell2,t:(o.k==="lmt"?"Limit ":"Stop ")+(buy?"Kauf ":"Verkauf ")+o.qty+" @ "+fp(o.p),d:[10,5],w:3,k:"ord:"+o.id})});
+  if(s!==null)a.push({p:s,c:th().sell2,f:function(p){return "Stop "+q+"  "+fd((p-Pz.avg)*sg*TV*q,true)},d:[9,5],w:3.4,k:"stop"});
+  if(gt!==null)a.push({p:gt,c:th().buy2,f:function(p){return "Target "+q+"  "+fd((p-Pz.avg)*sg*TV*q,true)},d:[9,5],w:3.4,k:"tgt"});
+  orders.filter(function(o){return !o.br}).forEach(function(o){var buy=o.side==="B";a.push({p:o.p,c:buy?th().buy2:th().sell2,f:function(p){return (o.k==="lmt"?"Limit ":"Stop ")+(buy?"Kauf ":"Verkauf ")+o.qty+" @ "+fp(p)},d:[10,5],w:3,k:"ord:"+o.id})});
+  /* #91: wie in der Trade Station ein Kästchen auf der Linie (Art, Menge, Preis bzw. P&L), gezogene Orders zeigen die neue Lage gestrichelt */
+  var LD=LDRG&&(!LDRG.until||Date.now()<LDRG.until)?LDRG:null;
   a.forEach(function(l){
-    var yy=yf(l.p);if(yy<-4||yy>V.ph+4)return;
+    var p0=l.p;if(LD&&l.k===LD.kind){var yo=yf(p0);if(yo>-4&&yo<V.ph+4){g.globalAlpha=.35;g.strokeStyle=l.c;g.lineWidth=1.5;g.setLineDash([3,4]);g.beginPath();g.moveTo(x0,yo);g.lineTo(x1,yo);g.stroke();g.setLineDash([]);g.globalAlpha=1}p0=LD.tk}
+    if(l.f)l.t=l.f(p0);
+    var yy=yf(p0);if(yy<-4||yy>V.ph+4)return;
     g.strokeStyle=l.c;g.lineWidth=l.w;g.setLineDash(l.d);g.beginPath();g.moveTo(x0,yy);g.lineTo(x1,yy);g.stroke();g.setLineDash([]);
-    g.font="bold 11px -apple-system,sans-serif";var w=g.measureText(l.t).width+10;tag(g,x0+4,Math.max(10,Math.min(V.ph-10,yy-11)),w,l.t,"rgba(18,18,24,.9)",l.tc||l.c);
+    g.font="bold 11px -apple-system,sans-serif";var w=g.measureText(l.t).width+(l.k?22:12),bx=Math.max(x0+4,x1-w-6),by=Math.max(11,Math.min(V.ph-11,yy)),bh=20;
+    g.fillStyle="rgba(14,14,20,.94)";g.beginPath();if(g.roundRect)g.roundRect(bx,by-bh/2,w,bh,4);else g.rect(bx,by-bh/2,w,bh);g.fill();g.lineWidth=1.4;g.strokeStyle=l.c;g.stroke();
+    if(l.k){g.fillStyle=l.c;for(var gi=0;gi<3;gi++)g.fillRect(bx+5,by-4+gi*3.2,7,1.4)}
+    g.fillStyle=l.tc||l.c;g.textAlign="left";g.textBaseline="middle";g.fillText(l.t,bx+(l.k?16:6),by+.5);
     if(l.k)V.hits.push({kind:l.k,y:yy});
   });
 }
@@ -2001,6 +2033,22 @@ var pend=false;
 function drawNow(){pend=false;if(page===0)drawPanes();else if(page===1){if(LIVEM)drawHeat();else noData(cv1,g1,SIMK)}}
 function draw(){if(document.visibilityState==="hidden"){pend=false;if(typeof MP!=="undefined"&&MP.on)try{drawNow()}catch(e){}return}if(pend)return;pend=true;requestAnimationFrame(drawNow)}
 /* ----- Gesten ----- */
+/* 11.12.2026 (#91, Chris: „Limit- und Stop-Orders, Stop-Loss und Take-Profit im Nachhinein verschieben"): echte Orders im Chart ziehen.
+   Beim Ziehen nur eine Vorschau (LDRG), beim Loslassen geht genau EIN Verschieben (Rithmic 314, RITH.ORD.move) an die Order. Läuft der Copy-Trader,
+   ziehen die Stops/Targets der Folgekonten auf denselben Preis mit. Neue Einstiege entstehen dabei nie. */
+var LDRG=null;
+function ldrgOrder(kind){if(kind==="stop"||kind==="tgt")return orders.filter(function(o){return o.br&&o.k===kind})[0]||null;var id=kind.slice(4);return orders.filter(function(o){return String(o.id)===id})[0]||null}
+function liveDrag(kind,tk){var o=ldrgOrder(kind);if(!o)return;
+  if(kind==="stop"||kind==="tgt")tk=clampDrag(kind,tk);
+  else if(o.k==="lmt")tk=o.side==="B"?Math.min(tk,ask-1):Math.max(tk,bid+1);else tk=o.side==="B"?Math.max(tk,ask+1):Math.min(tk,bid-1);
+  LDRG={kind:kind,tk:tk,from:o.p,until:0};draw()}
+function liveDragEnd(kind){var D0=LDRG;if(!D0||D0.kind!==kind||D0.until)return;var o=ldrgOrder(kind);if(!o||o.p===D0.tk||!o.rid){LDRG=null;draw();return}
+  D0.until=Date.now()+5000;var price=+(D0.tk*TICK).toFixed(6),acct=rAcct(),root=RITH.rootOf(TMK()),closeSide=o.side==="B"?"buy":"sell";
+  RITH.ORD.move({account:acct,basket:o.rid,price:price,live:true}).then(function(r){liveDone(r);toast((kind==="stop"?"Stop":kind==="tgt"?"Target":o.k==="lmt"?"Limit":"Stop-Order")+" verschoben auf "+fp(D0.tk))},function(e){LDRG=null;liveErr(e);draw()});
+  var CS=RITH.copy.state();if(CS.on&&(kind==="stop"||kind==="tgt")){var st=RITH.state();CS.fol.forEach(function(f){
+    RITH.workingOrders(st.orders,f.a).filter(function(w){return RITH.rootOf(w.contract)===root&&w.side===closeSide&&(kind==="stop"?w.type==="Stop":w.type!=="Stop")}).forEach(function(w){
+      RITH.ORD.move({account:f.a,basket:w.id,price:price,live:true}).then(function(){},function(e){toast(acN(f.a)+": "+(e.message||e))})})})}
+  setTimeout(function(){if(LDRG===D0){LDRG=null;draw()}},5200)}
 function clampDrag(kind,tk){
   if(!Pz.qty)return tk;
   if(Pz.qty>0){return kind==="stop"?Math.min(tk,bid-1):Math.max(tk,ask+1)}
@@ -2047,7 +2095,7 @@ function gestures(cv,V,api){
   });
   function up(e){
     var p=P[e.pointerId];delete P[e.pointerId];var k=ids();clearTimeout(lpT);
-    if(mode==="drag"){renderAll()}
+    if(mode==="drag"){if(api.dragEnd)try{api.dragEnd(dkind)}catch(e){}renderAll()}
     if(mode==="swap"){if(cv.parentElement)cv.parentElement.classList.remove("swsrc");if(swT){swT.classList.remove("swtg");paneSwap(cv,swT)}swT=null;mode=null;moved=99;if(!ids().length)return}
     if(k.length===0&&api.dend)api.dend(p,moved);
     if(mode==="pan"&&moved<8&&p&&k.length===0&&api.dtap)api.dtap(p);
@@ -2306,7 +2354,8 @@ var api0={
     if(ry!==1){V0.auto=false;var tp=V0.cy-(ay-V0.ph/2)/V0.ps;V0.ps=Math.max(.01,Math.min(60,V0.ps*ry));V0.cy=tp+(ay-V0.ph/2)/V0.ps}
     if(CURCH.type!=="tpo")checkMore();draw()},
   reset:function(){resetChart();draw()},
-  drag:function(kind,y){if(LIVEM&&(kind==="stop"||kind==="tgt"||kind.indexOf("ord:")===0)){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}var tk=Math.round(V0.y2t(y));
+  dragEnd:function(kind){liveDragEnd(kind)},
+  drag:function(kind,y){if(LIVEM&&(kind==="stop"||kind==="tgt"||kind.indexOf("ord:")===0)){liveDrag(kind,Math.round(V0.y2t(y)));return}var tk=Math.round(V0.y2t(y));
     if(kind.indexOf("ord:")===0&&CURCH.mkt===SIMK){var id=+kind.slice(4),o=orders.filter(function(x){return x.id===id})[0];if(o){
       if(o.k==="lmt")tk=o.side==="B"?Math.min(tk,ask-1):Math.max(tk,bid+1);else tk=o.side==="B"?Math.max(tk,ask+1):Math.min(tk,bid-1);o.p=tk}}
     else if(kind.indexOf("alr:")===0){var aid=+kind.slice(4),a=alr().filter(function(x){return x.id===aid})[0];if(a){a.p=tk;a.dir=tk>CURCH.cur.c?1:-1;saveA()}}
@@ -2320,7 +2369,8 @@ var api1={
     if(ry!==1){V1.auto=false;var pp=V1.cy-(ay-V1.ph/2)/V1.ps;V1.ps=Math.max(.01,Math.min(60,V1.ps*ry));V1.cy=pp+(ay-V1.ph/2)/V1.ps}
     draw()},
   reset:function(){resetHeat();draw()},
-  drag:function(kind,y){if(kind.indexOf("alr:")===0){heatDraw(function(){api0.drag(kind,y)});return}if(LIVEM){if(Date.now()-DLT>4000){DLT=Date.now();toast("Echte Orders hier nicht ziehen – Stop/Target im Reiter Orders mit −/+ verschieben")}return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
+  dragEnd:function(kind){liveDragEnd(kind)},
+  drag:function(kind,y){if(kind.indexOf("alr:")===0){heatDraw(function(){api0.drag(kind,y)});return}if(LIVEM){liveDrag(kind,Math.round(V1.y2t(y)));return}setBr(kind,clampDrag(kind,Math.round(V1.y2t(y))));draw()}
 };
 for(var _q in api0x)api0[_q]=api0x[_q];
 /* Zeichnen in der Heatmap: läuft im Chart des Handelsmarkts (gleiche Zeichnungen, gleiche Kerzen für CRV/Volumenprofil), nur mit den Koordinaten der Heatmap */
@@ -2388,13 +2438,16 @@ $("qty").addEventListener("click",function(e){var b=e.target.closest("button");i
 $("tBr").onclick=function(){ui.bracket=!ui.bracket;renderTrade()};
 $("tCf").onclick=function(){ui.confirm=!ui.confirm;ui.armed=null;renderTrade()};
 $("brk").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
-  var q=MKT.stp,id=b.id;if(id==="slm")ui.sl=Math.max(q,ui.sl-q);if(id==="slp")ui.sl+=q;if(id==="tpm")ui.tp=Math.max(q,ui.tp-q);if(id==="tpp")ui.tp+=q;renderTrade()});
+  var q=1,id=b.id;if(id==="slm")ui.sl=Math.max(q,ui.sl-q);if(id==="slp")ui.sl+=q;if(id==="tpm")ui.tp=Math.max(q,ui.tp-q);if(id==="tpp")ui.tp+=q;renderTrade()});
 sheet.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b)act(b.dataset.a)});
 function tradeBtn(side){
   if(ui.confirm&&ui.armed===side&&Date.now()-(tradeBtn.at||0)<350)return;/* #75: Doppeltipp bestätigt nicht */
   if(ui.confirm&&ui.armed!==side){ui.armed=side;tradeBtn.at=Date.now();renderTrade();clearTimeout(tradeBtn.h);tradeBtn.h=setTimeout(function(){ui.armed=null;renderTrade()},2500);toast("Nochmal tippen zum Bestätigen");return}
   ui.armed=null;place(side);
 }
+/* #91 (Chris: „Stop-Loss und Take-Profit in Ticks eingeben"): Eingabefeld in Ticks, −/+ ein Tick */
+["slv","tpv"].forEach(function(id){var el=$(id);if(!el)return;function take(){var v=parseInt(String(el.value).replace(/\D/g,""),10);if(v>0&&v<=2000){if(id==="slv")ui.sl=v;else ui.tp=v}renderTrade();draw()}
+  el.addEventListener("change",take);el.addEventListener("blur",take);el.addEventListener("keydown",function(e){if(e.key==="Enter"){el.blur()}});el.addEventListener("focus",function(){try{el.select()}catch(e){}})});
 $("bS").onclick=function(){tradeBtn("S")};$("bB").onclick=function(){tradeBtn("B")};
 $("ord").addEventListener("click",function(e){
   var a=e.target.closest("[data-a]");if(a){act(a.dataset.a);return}
@@ -2741,7 +2794,7 @@ function renderSettings(){
   h+=head("Info");
   h+=row("Verbindungs-Protokoll","<span class='sub'>"+(conLogTxt()||"noch nichts")+"</span>","Wann die Rithmic-Verbindung abriss, warum, und ob die Seite gerade im Hintergrund war – bitte als Screenshot schicken");
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 10.12. #90</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #91</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
