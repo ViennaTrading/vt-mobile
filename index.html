@@ -727,7 +727,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("12.12. #105");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("12.12. #106");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1475,16 +1475,21 @@ function calSel(accs){var sv=null;try{sv=JSON.parse(localStorage.getItem("vtm-ca
 function accLbl(a){var t=acNs(a);if(t!==a)return t;var m=/^NXTPRO\d*?(\d{4})$/.exec(a);return m?"Next …"+m[1]:a.length>10?"…"+a.slice(-6):a}
 function calDays(list){var out={},T=JV.d&&JV.d.tage,today=tdKey(),on=function(a){return list.indexOf(a)>=0};
   if(T){Object.keys(T).forEach(function(k){Object.keys(T[k]).forEach(function(a){if(!on(a))return;var e=T[k][a],o=out[k]||(out[k]={v:0,n:0});o.v+=e.net;o.n+=e.n||0})});
-    list.forEach(function(a){if(T[today]&&T[today][a])return;var e=DH[a]&&DH[a][today];if(!e)return;var o=out[today]||(out[today]={v:0,n:0,live:true});o.v+=e.g-e.f;o.n+=e.n||0;o.live=true});
+    var ja0=jAccs();list.forEach(function(a){if(ja0.indexOf(a)>=0)return;var L=DH[a]||{};Object.keys(L).forEach(function(k){var e=L[k],o=out[k]||(out[k]={v:0,n:0});o.v+=e.g-e.f;o.n+=e.n||0;if(k===today)o.live=true})});
+    list.forEach(function(a){if(ja0.indexOf(a)<0)return;if(T[today]&&T[today][a])return;var e=DH[a]&&DH[a][today];if(!e)return;var o=out[today]||(out[today]={v:0,n:0,live:true});o.v+=e.g-e.f;o.n+=e.n||0;o.live=true});
     return out}
   list.forEach(function(a){var L=DH[a]||{};Object.keys(L).forEach(function(k){var e=L[k],o=out[k]||(out[k]={v:0,n:0});o.v+=e.g-e.f;o.n+=e.n||0})});return out}
 function calCard(){try{recDays()}catch(e){}try{jLoad()}catch(e){}var accs=JV.d?jAccs():Object.keys(DH).sort(),cur=rAcct();
-  if(cur&&accs.indexOf(cur)<0&&!JV.d)accs.push(cur);var cn=connAccs();if(cn)accs=accs.filter(function(a){return cn.indexOf(a)>=0});var sel=calSel(accs);CAL.sel=sel;
+  /* #106 (12.12.2026, Chris: „entweder das einzelne Konto oder alle Konten, die gerade aktiv und angemeldet sind"): zwei Knöpfe statt Konto-Chips.
+     Einzeln = das Handelskonto (Trade-Panel); Alle aktiven = alle Konten der aktuellen Rithmic-Anmeldung. Konten ohne Journal-Einträge
+     (z. B. Copy-Konten, die das Journal bewusst ausfiltert) zählen mit den Tagen, die das Handy selbst gespeichert hat. Gemerkt in „vtm-calmode“. */
+  var cn=connAccs()||accs,one=cur||accs[0]||cn[0];if(!CAL.mode){try{CAL.mode=localStorage.getItem("vtm-calmode")||"one"}catch(e){CAL.mode="one"}}
+  var sel=CAL.mode==="all"&&cn.length?cn.slice():[one].filter(Boolean);CAL.sel=sel;
   var now=new Date();if(!CAL.m)CAL.m=tdKey().slice(0,7);var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7),D=calDays(sel),today=tdKey();
   var MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   var first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7,cells=[],tot=0,nd=0,win=0;
   var h='<div class="card" style="margin-top:10px"><h3>Kalender &amp; Equity</h3>';
-  if(accs.length>1)h+='<div class="calacc">'+accs.map(function(a){return '<button data-cal="acc|'+a.replace(/"/g,"")+'" class="'+(sel.indexOf(a)>=0?"on":"")+'">'+accLbl(a).replace(/</g,"&lt;")+'</button>'}).join("")+'</div>';
+  if(cn.length>1)h+='<div class="seg" style="margin-bottom:8px"><button data-cal="mode|one" class="'+(CAL.mode!=="all"?"on":"")+'">'+(one?accLbl(one).replace(/</g,"&lt;"):"Konto")+'</button><button data-cal="mode|all" class="'+(CAL.mode==="all"?"on":"")+'">Alle aktiven ('+cn.length+')</button></div>';
   h+='<div class="calh"><button data-cal="m|-1" aria-label="Monat zurück">‹</button><b>'+MN[m-1]+' '+y+'</b><button data-cal="m|1" aria-label="Monat vor">›</button></div>';
   var g='<div class="calg">'+["Mo","Di","Mi","Do","Fr","Woche"].map(function(n){return '<div class="caln">'+n+'</div>'}).join("");
   var ws=new Date(y,m-1,1-lead+(lead>4?7:0));
@@ -1516,6 +1521,7 @@ function eqSvg(v){var W=300,H=90,pd=5;if(!v.length)return '<svg viewBox="0 0 '+W
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cal]");if(!b)return;var p=b.dataset.cal.split("|");
   if(p[0]==="ko"){e.preventDefault();var dd=b.parentNode,op=!dd.open;CAL.ko=op;dd.open=op;if(op)setTimeout(function(){var k=$("jkey");if(k)k.focus()},60);return}
   if(p[0]==="m"){var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7)-1+(+p[1]);var d=new Date(y,m,1);CAL.m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+  else if(p[0]==="mode"){CAL.mode=p[1];try{localStorage.setItem("vtm-calmode",p[1])}catch(e){}}
   else if(p[0]==="acc"){var cs=(CAL.sel||[]).slice(),ix=cs.indexOf(p[1]);if(ix>=0){if(cs.length>1)cs.splice(ix,1);else{toast("Mindestens ein Konto");return}}else cs.push(p[1]);try{localStorage.setItem("vtm-calacc",JSON.stringify(cs))}catch(e){}}else if(p[0]==="rg")CAL.rg=p[1];
   else if(p[0]==="key"){try{$("jkey").blur()}catch(e){}try{if(p[1]==="1"){if(!jKey()&&!jSave(($("jkey")||{}).value)){toast("Schlüssel einfügen");return}}else{localStorage.removeItem("vtm-jkey");localStorage.removeItem("vtm-jdata");JV.d=null;toast("Schlüssel entfernt")}}catch(e){}JV.err="";jLoad(true)}
   renderAcc()});
@@ -2990,7 +2996,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #105</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #106</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
