@@ -727,7 +727,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("12.12. #103");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("12.12. #104");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1463,10 +1463,15 @@ setInterval(function(){if(document.visibilityState!=="hidden")jLoad()},60000);do
 function jAccs(){var s={};if(JV.d)Object.keys(JV.d.tage).forEach(function(k){Object.keys(JV.d.tage[k]).forEach(function(a){s[a]=1})});return Object.keys(s).sort()}
 /* #103 (12.12.2026, Chris: „nur die neuen Next-Konten, das 880er ist nicht mehr aktuell, das …1220 ist das aktuellste – auswählen können"):
    Kontoauswahl als Chips (mehrere möglich, mindestens eins), gemerkt im Gerät („vtm-calacc“). Standard: nur das Konto mit dem jüngsten Journal-Tag. */
+/* #104 (12.12.2026, Chris: „das …880 existiert nicht mehr – nimm die Konten, die aktuell verbunden sind (Einstellungen › Konto)"):
+   Kalender/Equity zeigen nur Konten, die in der aktuellen Rithmic-Anmeldung stehen. Ohne Verbindung gilt die zuletzt verbundene Liste
+   (im Gerät gemerkt, „vtm-connacc“). Das Journal selbst bleibt unverändert – alte Konten sind dort Historie, hier nur ausgeblendet. */
+function connAccs(){var st=RITH.state(),l=st&&st.state==="connected"&&st.accounts?st.accounts.map(function(a){return a.id}).filter(Boolean):null;
+  if(l&&l.length){try{localStorage.setItem("vtm-connacc",JSON.stringify(l))}catch(e){}return l}
+  try{return JSON.parse(localStorage.getItem("vtm-connacc")||"null")}catch(e){return null}}
 function calSel(accs){var sv=null;try{sv=JSON.parse(localStorage.getItem("vtm-calacc")||"null")}catch(e){}
   if(Array.isArray(sv)){sv=sv.filter(function(a){return accs.indexOf(a)>=0});if(sv.length)return sv}
-  var best=null,bk="",T=JV.d&&JV.d.tage;if(T)Object.keys(T).forEach(function(k){Object.keys(T[k]).forEach(function(a){if(k>=bk){bk=k;best=a}})});
-  return[best||rAcct()||accs[0]].filter(Boolean)}
+  return accs.length?accs.slice():[rAcct()].filter(Boolean)}
 function accLbl(a){var t=acNs(a);if(t!==a)return t;var m=/^NXTPRO\d*?(\d{4})$/.exec(a);return m?"Next …"+m[1]:a.length>10?"…"+a.slice(-6):a}
 function calDays(list){var out={},T=JV.d&&JV.d.tage,today=tdKey(),on=function(a){return list.indexOf(a)>=0};
   if(T){Object.keys(T).forEach(function(k){Object.keys(T[k]).forEach(function(a){if(!on(a))return;var e=T[k][a],o=out[k]||(out[k]={v:0,n:0});o.v+=e.net;o.n+=e.n||0})});
@@ -1474,7 +1479,7 @@ function calDays(list){var out={},T=JV.d&&JV.d.tage,today=tdKey(),on=function(a)
     return out}
   list.forEach(function(a){var L=DH[a]||{};Object.keys(L).forEach(function(k){var e=L[k],o=out[k]||(out[k]={v:0,n:0});o.v+=e.g-e.f;o.n+=e.n||0})});return out}
 function calCard(){try{recDays()}catch(e){}try{jLoad()}catch(e){}var accs=JV.d?jAccs():Object.keys(DH).sort(),cur=rAcct();
-  if(cur&&accs.indexOf(cur)<0&&!JV.d)accs.push(cur);var sel=calSel(accs);CAL.sel=sel;
+  if(cur&&accs.indexOf(cur)<0&&!JV.d)accs.push(cur);var cn=connAccs();if(cn)accs=accs.filter(function(a){return cn.indexOf(a)>=0});var sel=calSel(accs);CAL.sel=sel;
   var now=new Date();if(!CAL.m)CAL.m=tdKey().slice(0,7);var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7),D=calDays(sel),today=tdKey();
   var MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
   var first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7,cells=[],tot=0,nd=0,win=0;
@@ -2982,7 +2987,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #103</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #104</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
