@@ -85,6 +85,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .card h3{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mu);text-transform:none}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* #100 Monatskalender + Equity-Kurve im Konto-Reiter */
+.calh{display:flex;align-items:center;gap:6px;margin-bottom:8px}.calh b{flex:1;text-align:center;font-size:13px}.calh button{background:var(--panel2);color:var(--tx);border:0;border-radius:7px;width:30px;height:28px;font-size:15px}
+.calsum{display:flex;justify-content:space-between;font-size:11px;color:var(--mu);margin:-2px 0 6px}.calsum b{font-size:12px}
+.calg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.15fr);gap:3px}
+.caln{font-size:10px;color:var(--mu);text-align:center}
+.cald{min-height:38px;border-radius:6px;background:var(--panel2);padding:2px 3px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-width:0}
+.cald i{font-style:normal;font-size:9.5px;color:var(--mu)}.cald b{font-size:11px;text-align:right;white-space:nowrap}.cald small{font-size:9px;color:var(--mu);text-align:right}
+.cald.e{background:transparent}.cald.t{outline:1px solid var(--bd2,#3a3a46)}
+.cald.p{background:color-mix(in srgb,var(--gain) 18%,var(--panel2))}.cald.n{background:color-mix(in srgb,var(--loss) 20%,var(--panel2))}
+.cald.w:not(.e){box-shadow:inset 2px 0 0 var(--bd)}
+.cald.p b{color:var(--gain)}.cald.n b{color:var(--loss)}
+.eqw{margin-top:10px}.eqw svg{width:100%;height:90px;display:block;background:var(--bg);border-radius:8px}
+.eqw .seg{margin-bottom:6px}.eqw .seg button{padding:4px 0;font-size:12px}
+.calnote{font-size:10.5px;color:var(--mu);margin-top:6px}
 .kpi{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:10px}
 .kpi .l{font-size:11px;color:var(--mu)}.accl{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:12px}.accl span{display:flex;justify-content:space-between;gap:8px;min-width:0}.accl i{font-style:normal;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.accl b{font-weight:600;font-variant-numeric:tabular-nums}.kpi .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .step{display:flex;align-items:center;gap:6px}
@@ -712,7 +726,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("12.12. #99");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("12.12. #100");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1409,6 +1423,58 @@ $("acc").addEventListener("click",function(e){var b=e.target.closest("button");i
   else if(k==="cx")fn=function(l){return O.cancel({account:a,basket:p[2],live:l})};
   else if(k==="mv")fn=function(l){return O.move({account:a,basket:p[2],price:MV[p[2]],live:l})};
   if(!fn)return;RC.run=fn;fn(false).then(rdone,rerr)});
+/* #100 (12.12.2026, Chris: „beim Konto unten eine Equity-Kurve und einen kleinen Monatskalender mit den Tagesergebnissen, am Ende der Woche rechts
+   das Wochenergebnis – wie in der Trade Station"): Rithmic gibt dem Handy nur den heutigen Tag (Tages-P&L, heutige Fills), frühere Tage nicht.
+   Darum merkt sich die App jeden Handelstag je Konto auf dem Handy (localStorage „vtm-days“): Tages-P&L von Rithmic minus geschätzte Gebühren
+   (2,50 $ Mini, 0,50 $ Micro je Seite), Zahl der Trades aus den heutigen Fills. Gespeichert wird nur an Tagen mit Fills (sonst könnte nach 0:00
+   der alte Tageswert unter dem neuen Tag landen). Handelstag wie im Chart: Sa → Fr, So vor 23:00 → Fr, ab 23:00 → Mo. Kalender Mo–Fr + Woche. */
+var DH=(function(){try{return JSON.parse(localStorage.getItem("vtm-days")||"{}")||{}}catch(e){return{}}})(),CAL={m:null,acc:null,rg:"m"},DHS="";
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function tdKey(t){var d=new Date(t||Date.now()),wd=d.getDay(),h=d.getHours();if(wd===6)d.setDate(d.getDate()-1);else if(wd===0)d.setDate(d.getDate()+(h>=23?1:-2));return ymd(d)}
+function recDays(){var st=RITH.state();if(!st||st.state!=="connected"||!st.balances)return;var k=tdKey();
+  Object.keys(st.balances).forEach(function(a){var B=st.balances[a];if(!B||B.dayPnl==null||!isFinite(B.dayPnl))return;
+    var fl=fillsOf(a).filter(function(f){return tdKey(f.ms)===k}).sort(function(x,y){return x.ms-y.ms});if(!fl.length)return;
+    var fee=0,n=0,pos={};fl.forEach(function(f){fee+=f.q*(/^M(NQ|ES|CL|YM|GC)/.test(f.c)?.5:2.5);var p0=pos[f.c]||0,p1=p0+f.sd*f.q;if(p0&&(!p1||Math.sign(p1)!==Math.sign(p0)))n++;pos[f.c]=p1});
+    Object.keys(pos).forEach(function(c){if(pos[c])n++});
+    var L=DH[a]||(DH[a]={});L[k]={g:Math.round(B.dayPnl*100)/100,f:fee,n:n,b:B.balance==null?null:Math.round(B.balance*100)/100}});
+  var js=JSON.stringify(DH);if(js!==DHS){DHS=js;try{localStorage.setItem("vtm-days",js)}catch(e){}}}
+setInterval(function(){try{recDays()}catch(e){}},5000);
+function fk(v){var a=Math.abs(v),sg=v>0?"+":v<0?"−":"";return sg+(a>=10000?Math.round(a/1000)+"k":a>=1000?(a/1000).toFixed(1).replace(".",",")+"k":Math.round(a))}
+function calDays(acc){var out={};(acc==="*"?Object.keys(DH):[acc]).forEach(function(a){var L=DH[a]||{};Object.keys(L).forEach(function(k){var e=L[k],o=out[k]||(out[k]={v:0,n:0});o.v+=e.g-e.f;o.n+=e.n||0})});return out}
+function calCard(){try{recDays()}catch(e){}var accs=Object.keys(DH).sort(),cur=rAcct();
+  if(!CAL.acc||(CAL.acc!=="*"&&accs.indexOf(CAL.acc)<0&&CAL.acc!==cur))CAL.acc=cur||accs[0]||"*";
+  var now=new Date();if(!CAL.m)CAL.m=tdKey().slice(0,7);var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7),D=calDays(CAL.acc),today=tdKey();
+  var MN=["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  var first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),lead=(first.getDay()+6)%7,cells=[],tot=0,nd=0,win=0;
+  var h='<div class="card" style="margin-top:10px"><h3>Kalender &amp; Equity</h3>';
+  if(accs.length>1||(cur&&accs.indexOf(cur)<0&&accs.length))h+='<div class="seg" style="margin-bottom:8px">'+[cur||accs[0]].concat(["*"]).map(function(a){return '<button data-cal="acc|'+a+'" class="'+(CAL.acc===a?"on":"")+'">'+(a==="*"?"Alle Konten":acNs(a).replace(/</g,"&lt;"))+'</button>'}).join("")+'</div>';
+  h+='<div class="calh"><button data-cal="m|-1" aria-label="Monat zurück">‹</button><b>'+MN[m-1]+' '+y+'</b><button data-cal="m|1" aria-label="Monat vor">›</button></div>';
+  var g='<div class="calg">'+["Mo","Di","Mi","Do","Fr","Woche"].map(function(n){return '<div class="caln">'+n+'</div>'}).join("");
+  var ws=new Date(y,m-1,1-lead+(lead>4?7:0));
+  while(ws.getMonth()===m-1&&ws.getFullYear()===y||ws<first){var wk=0,wn=0,wHas=false;
+    for(var j=0;j<5;j++){var dt=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+j),inM=dt.getMonth()===m-1,k=ymd(dt),e=inM?D[k]:null;
+      if(!inM){g+='<div class="cald e"></div>';continue}if(e){wk+=e.v;wn+=e.n;wHas=true;tot+=e.v;nd++;if(e.v>0)win++}
+      g+='<div class="cald'+(e?(e.v>0?" p":e.v<0?" n":""):"")+(k===today?" t":"")+'"><i>'+dt.getDate()+'</i>'+(e?'<b>'+(pnlHid()?"•••":fk(e.v))+'</b><small>'+e.n+' T</small>':'')+'</div>'}
+    g+='<div class="cald w'+(wHas?(wk>0?" p":wk<0?" n":""):" e")+'">'+(wHas?'<i>Woche</i><b>'+(pnlHid()?"•••":fk(wk))+'</b><small>'+wn+' T</small>':'')+'</div>';
+    ws=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+7)}
+  g+='</div>';
+  h+='<div class="calsum"><span>Monat <b class="'+(tot<0?"neg":"pos")+'">'+(nd?(pnlHid()?"•••":fd(tot,true)):"–")+'</b></span><span>'+nd+' Tage · '+win+' im Plus</span></div>'+g;
+  var ks=Object.keys(D).sort().filter(function(k){return CAL.rg==="a"||k.slice(0,7)===CAL.m});
+  h+='<div class="eqw"><div class="seg"><button data-cal="rg|m" class="'+(CAL.rg==="m"?"on":"")+'">Equity Monat</button><button data-cal="rg|a" class="'+(CAL.rg==="a"?"on":"")+'">Equity gesamt</button></div>'+eqSvg(ks.map(function(k){return D[k].v}))+'</div>';
+  h+='<div class="calnote">Netto nach geschätzten Gebühren. Rithmic liefert nur den heutigen Tag – die App merkt sich jeden Handelstag, an dem sie mit Rithmic verbunden ist (Stand ab 12.12.2026).</div></div>';
+  return h}
+function eqSvg(v){var W=300,H=90,pd=5;if(!v.length)return '<svg viewBox="0 0 '+W+' '+H+'"><text x="'+W/2+'" y="'+(H/2+4)+'" text-anchor="middle" fill="#8c8c9a" font-size="11">Noch keine Tage gespeichert</text></svg>';
+  var c=0,pts=[0].concat(v.map(function(x){return c+=x})),lo=Math.min.apply(null,pts.concat([0])),hi=Math.max.apply(null,pts.concat([0])),
+    X=function(i){return pd+i/Math.max(1,pts.length-1)*(W-2*pd)},Y=function(x){return pd+(1-(x-lo)/(hi-lo||1))*(H-2*pd)},
+    ln=pts.map(function(x,i){return X(i).toFixed(1)+","+Y(x).toFixed(1)}).join(" "),last=pts[pts.length-1],col=last>=0?"#35c47c":"#d65652";
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="'+pd+'" x2="'+(W-pd)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="#3a3a46" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>'+
+    '<polygon points="'+X(0).toFixed(1)+','+Y(0).toFixed(1)+' '+ln+' '+X(pts.length-1).toFixed(1)+','+Y(0).toFixed(1)+'" fill="'+col+'" fill-opacity=".14"/>'+
+    '<polyline points="'+ln+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>'+
+    (pts.length<40?pts.slice(1).map(function(x,i){return '<circle cx="'+X(i+1).toFixed(1)+'" cy="'+Y(x).toFixed(1)+'" r="2.2" fill="'+col+'"/>'}).join(""):"")+
+    '<text x="'+(pd+3)+'" y="14" text-anchor="start" fill="'+col+'" font-size="11" font-weight="700">'+(pnlHid()?"•••":fd(last,true))+'</text></svg>'}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cal]");if(!b)return;var p=b.dataset.cal.split("|");
+  if(p[0]==="m"){var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7)-1+(+p[1]);var d=new Date(y,m,1);CAL.m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+  else if(p[0]==="acc")CAL.acc=p[1];else if(p[0]==="rg")CAL.rg=p[1];renderAcc()});
 function renderAcc(){
   var d=dayPnl(),B=LIVEM&&LIVEPNL?LIVEPNL:(function(){var st=RITH.state(),a=rAcct();return st&&st.state==="connected"&&a?st.balances[a]:null})(),fx=function(v,s){return v==null||!isFinite(v)?"–":fd(v,s)};
   var n=new Date(),end=new Date(n);end.setHours(22,15,0,0);var ms=end-n,cd;
@@ -1428,7 +1494,7 @@ function renderAcc(){
   '<div class="rule">Trailing Drawdown 2.500 $ (50K), zieht auf offenem Gewinn nach.</div>'+
   '<div class="rule">Auszahlung: Gewinn über Threshold 2.500 $, Consistency erfüllt (bester Trade max. 30 %, bester Tag max. 20 %).</div>'+
   '<div class="rule">Gebühren: 2,50 $ pro Mini und Seite, 0,50 $ pro Micro und Seite.</div>'+
-  '<div class="rule">Alle Zahlen oben kommen direkt von Rithmic. Ohne Verbindung steht dort „–“.</div></div>';
+  '<div class="rule">Alle Zahlen oben kommen direkt von Rithmic. Ohne Verbindung steht dort „–“.</div></div>'+calCard();
   $("acc").innerHTML=acNs(h);
 }
 function renderAll(){renderHead();renderTrade();renderOrders();renderAcc();draw()}
@@ -2879,7 +2945,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #99</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #100</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
