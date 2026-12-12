@@ -344,7 +344,7 @@ header{padding:4px 10px 0}
     <div id="acs"></div>
     <div class="prow"><span class="plab">Position</span><span id="pinfo"></span></div>
     <div class="seg" id="otype"><button data-t="mkt" class="on">Markt</button><button data-t="lmt">Limit</button><button data-t="stp">Stop</button></div>
-    <div class="prow" id="pxrow" style="display:none"><span class="plab">Preis</span>
+    <div class="prow" id="pxrow" style="display:none"><span class="plab">Abstand zum Kurs</span>
       <div class="step"><button id="pxb1" data-pxd="-4">−4</button><button data-pxd="-1">−</button><b id="pxv">–</b><button data-pxd="1">+</button><button id="pxb2" data-pxd="4">+4</button></div></div>
     <div class="prow"><span class="plab">Menge</span><div class="chips" id="qchips"><button data-q="1" class="on">1</button><button data-q="2">2</button><button data-q="3">3</button><button data-q="5">5</button></div></div>
     <div class="prow"><span class="plab">Break-Even (Ticks im Plus)</span><div class="chips" id="bechips"><button data-be="0">±0</button><button data-be="1">+1</button><button data-be="2">+2</button><button data-be="3">+3</button><button data-be="4">+4</button><button data-be="5">+5</button></div></div>
@@ -674,7 +674,7 @@ function step(){
 
 /* ---------- Konto, Position, Orders ---------- */
 var Pz={qty:0,avg:0},realized=0,fees=0,orders=[],log=[],oid=1,peakPnl=0;
-var ui={qty:1,type:"mkt",px:0,bracket:true,sl:20,tp:40,confirm:false,vp:true,lines:true,armed:null};
+var ui={qty:1,type:"mkt",px:0,off:4,bracket:true,sl:20,tp:40,confirm:false,vp:true,lines:true,armed:null};
 function mark(){return Pz.qty>0?bid:ask}
 function openPnl(){return Pz.qty?Pz.qty*(mark()-Pz.avg)*TV:0}
 function dayPnl(){if(LIVEM)return LIVEPNL&&LIVEPNL.dayPnl!=null?LIVEPNL.dayPnl:openPnl();return realized-fees+openPnl()}
@@ -712,7 +712,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("11.12. #98");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("12.12. #99");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -758,8 +758,8 @@ function place(side){
     var px=side==="B"?ask:bid,opened=applyFill(side,q,px,"Markt");
     syncBrackets(opened);toast((side==="B"?"Gekauft ":"Verkauft ")+q+" @ "+fp(px));
   }else{
-    orders.push({id:oid++,k:ui.type==="lmt"?"lmt":"stp",side:side,qty:q,p:ui.px,br:false});
-    toast((ui.type==="lmt"?"Limit ":"Stop ")+(side==="B"?"Kauf ":"Verkauf ")+q+" @ "+fp(ui.px)+" platziert");
+    orders.push({id:oid++,k:ui.type==="lmt"?"lmt":"stp",side:side,qty:q,p:opx(side),br:false});
+    toast((ui.type==="lmt"?"Limit ":"Stop ")+(side==="B"?"Kauf ":"Verkauf ")+q+" @ "+fp(opx(side))+" platziert");
   }
   renderAll();
 }
@@ -1053,13 +1053,13 @@ function livePlace(side){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in diese
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
   if(!exit&&!lkLeft()){lockMsg();return}
   var T={account:a,market:TMK(),side:side==="B"?"buy":"sell",qty:q,sl:ui.bracket?ui.sl:0,tp:ui.bracket?ui.tp:0,live:exit||PM.live},O=RITH.ORD;
-  (ui.type==="mkt"?O.market(T):O.limit(Object.assign(T,{price:+(ui.px*TICK).toFixed(6),stop:ui.type==="stp"}))).then(liveDone,liveErr)}
+  (ui.type==="mkt"?O.market(T):O.limit(Object.assign(T,{price:+(opx(side)*TICK).toFixed(6),stop:ui.type==="stp"}))).then(liveDone,liveErr)}
 function lpLive(kind,side,p){var a=rAcct();if(!a){toast("Kein Rithmic-Konto in dieser Anmeldung");return}
   var q=ui.qty,np=Pz.qty+(side==="B"?q:-q),exit=!!Pz.qty&&(side==="B"?1:-1)===-Math.sign(Pz.qty)&&q<=Math.abs(Pz.qty);
   if(!exit&&Math.abs(np)>MAXC){toast("Max. "+MAXC+" Kontrakte");return}
   if(!exit&&!lkLeft()){lockMsg();return}
   RITH.ORD.limit({account:a,market:TMK(),side:side==="B"?"buy":"sell",qty:q,price:+(p*TICK).toFixed(6),stop:kind==="stp",sl:!exit&&ui.bracket?ui.sl:0,tp:!exit&&ui.bracket?ui.tp:0,live:exit||PM.live}).then(liveDone,liveErr)}
-function liveDone(r){toast(r&&r.dry?"Probelauf – nichts gesendet: "+r.would:"Gesendet: "+(r&&r.sent||"ok"));renderAll()}
+function liveDone(r){if(r&&!r.dry&&r.n===0){toast("Keine offenen Orders – nichts gesendet");renderAll();return}toast(r&&r.dry?"Probelauf – nichts gesendet: "+r.would:"Gesendet: "+(r&&r.sent||"ok"));renderAll()}
 function liveErr(e){toast(String(e&&e.message||e))}
 /* (09.12.2026) Kurslücken nach Sperren/Wegwischen: iOS hält die Seite im Hintergrund an, es kommen keine Ticks. Beim Zurückkommen holt die App die
    verpassten Kerzen von Rithmic (Sekunden- bzw. 1-Min-Kerzen ab Wegwischen) und fügt sie ein bzw. ergänzt Hoch/Tief/Schluss. Das Orderbuch (Heatmap) lässt sich nicht nachholen. */
@@ -1270,16 +1270,17 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
   toast("Daten (Börse → Handy): "+latFm(c.data)+" · "+(c.kind==="order"?"Order (gesendet → bestätigt)":"Order*: Heartbeat-Hin-und-Zurück, keine Order in 60 s")+": "+latFm(c.order)+" · Verzug (Empfang → Bild): "+latFm(c.lag)+" · "+(c.clockOk?"Uhrabweichung "+(c.off>0?"+":"")+latFm(c.off):"Uhr noch nicht korrigiert")+" · Gelb ab "+t.w+", Rot ab "+t.a+" ms")});
 /* #75: Knopfinhalt nur ersetzen, wenn er sich ändert – ein Tipp, der gerade auf dem alten Inhalt landet, geht sonst verloren */
 function setHtml(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
+/* #99: Knopfpreise laufen mit dem Kurs mit (bei jedem Kurs-Tick, setHtml ändert nur bei neuem Text) */
+function tbLbl(){var lbl=function(sd){return ui.type==="mkt"?(LIVEM?fp(sd==="B"?ask:bid):"–")+" · Markt":(ui.type==="lmt"?"Limit ":"Stop ")+(LIVEM?fp(opx(sd)):"–")};
+  setHtml($("bS"),'VERKAUFEN<small>'+lbl("S")+'</small>');setHtml($("bB"),'KAUFEN<small>'+lbl("B")+'</small>')}
 function renderTrade(){
   acStrip();
-  var lbl=ui.type==="mkt"?"Markt":(ui.type==="lmt"?"Limit ":"Stop ")+fp(ui.px);
-  setHtml($("bS"),'VERKAUFEN<small>'+(LIVEM?fp(bid):"–")+' · '+lbl+'</small>');
-  setHtml($("bB"),'KAUFEN<small>'+(LIVEM?fp(ask):"–")+' · '+lbl+'</small>');
+  tbLbl();
   $("qv").textContent=ui.qty;
   [].forEach.call($("bechips").children,function(b){b.classList.toggle("on",+b.dataset.be===(S.beTicks||0))});
   [].forEach.call($("qchips").children,function(b){b.classList.toggle("on",+b.dataset.q===ui.qty)});
   [].forEach.call($("otype").children,function(b){b.classList.toggle("on",b.dataset.t===ui.type)});
-  $("pxrow").style.display=ui.type==="mkt"?"none":"flex";$("pxv").textContent=fp(ui.px);
+  $("pxrow").style.display=ui.type==="mkt"?"none":"flex";$("pxv").textContent=(ui.off||4)+" T";
   $("tBr").classList.toggle("on",ui.bracket);$("brk").style.display=ui.bracket?"block":"none";
   $("tCf").classList.toggle("on",ui.confirm);
   if(document.activeElement!==$("slv"))$("slv").value=ui.sl;if(document.activeElement!==$("tpv"))$("tpv").value=ui.tp;
@@ -1798,7 +1799,7 @@ function noData(cv,g,mk){var d=fit(cv,g),c=th();g.clearRect(0,0,d.w,d.h);g.textA
 /* #75 (Chris: „verbessere den Speed"): der 250-ms-Takt zeichnete alle Charts neu, auch ohne neuen Kurs. Jetzt nur Charts mit neuen Trades bzw.
    geänderter Kerze; alles Übrige (Position, Orders, Auswahl, Trade-Panel, Sekunde) zeichnet wie bisher alle. Eingaben rufen weiter draw() für alle. */
 function paneKey(pn){var ch=pn.chart,cs=ch&&ch.candles,l=cs&&cs[cs.length-1];return ch?[ch.id,ch.type==="tpo"?0:ch.tv||0,cs?cs.length:0,l?l.c+"/"+l.h+"/"+l.l:"",ch.live?1:0,ch.loading?1:0,ch.mkt===SIMK?bid+"/"+ask:"",ch.ind&&ch.ind.dom&&(!ch.cfg||!ch.cfg.dom||ch.cfg.dom.book)?t:0].join("|"):""}
-var pendT=false;function drawTick(){if(document.visibilityState==="hidden"&&!(typeof MP!=="undefined"&&MP.on))return;if(page!==0||pend){draw();return}var sec=Math.floor(Date.now()/1000),sig=[sec,Pz.qty,Pz.avg,orders.map(function(o){return o.k+o.side+o.qty+"@"+o.p}).join(","),D.sel||"",D.drag?1:0,ui.sl,ui.tp,ui.type,ui.px,ui.qty,nPanes()].join("|");
+var pendT=false;function drawTick(){try{tbLbl()}catch(e){}if(document.visibilityState==="hidden"&&!(typeof MP!=="undefined"&&MP.on))return;if(page!==0||pend){draw();return}var sec=Math.floor(Date.now()/1000),sig=[sec,Pz.qty,Pz.avg,orders.map(function(o){return o.k+o.side+o.qty+"@"+o.p}).join(","),D.sel||"",D.drag?1:0,ui.sl,ui.tp,ui.type,ui.px,ui.qty,nPanes()].join("|");
   if(sig!==drawTick.s){drawTick.s=sig;draw();return}
   if(pendT)return;pendT=true;requestAnimationFrame(function(){pendT=false;if(page!==0||pend)return;
     PANES.forEach(function(pn,i){if(i>=nPanes()||!pn.chart)return;if(paneKey(pn)!==pn._k)drawPane(pn)})})}
@@ -2505,8 +2506,13 @@ $("pages").addEventListener("pointerdown",function(){if(SHL>=2)setLvl(1)});
 if(window.ResizeObserver)new ResizeObserver(function(){$("app").style.setProperty("--shh",(sheet.offsetHeight+4)+"px")}).observe(sheet);
 setLvl(SHL);
 function syncPx(){ui.px=ui.px||bid}
-$("otype").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.type=b.dataset.t;ui.px=ui.type==="lmt"?bid-4:ui.type==="stp"?ask+4:bid;renderTrade()});
-$("pxrow").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.px+=+b.dataset.pxd;renderTrade()});
+/* #99 (12.12.2026, Chris: „alle Möglichkeiten in der Order überprüfen und verbessern"): Limit/Stop hatten EINEN Preis für beide Knöpfe (Limit = Bid−4,
+   Stop = Ask+4, beim Umschalten fest gemerkt) – damit war immer eine Seite ungültig (Verkaufs-Limit unter dem Kurs, Verkaufs-Stop über dem Kurs) und der
+   Preis veraltete, sobald der Markt lief. Jetzt: Abstand in Ticks, Preis je Seite live aus Bid/Ask – Limit: Kauf Bid−n, Verkauf Ask+n; Stop: Kauf Ask+n,
+   Verkauf Bid−n. Jeder Knopf zeigt seinen eigenen Preis. */
+function opx(side){var n=ui.off||4;return ui.type==="lmt"?(side==="B"?bid-n:ask+n):(side==="B"?ask+n:bid-n)}
+$("otype").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.type=b.dataset.t;renderTrade()});
+$("pxrow").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.off=Math.max(1,Math.min(400,(ui.off||4)+ +b.dataset.pxd));renderTrade()});
 $("bechips").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.beTicks=+b.dataset.be;saveS();renderTrade()});
 $("qchips").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.qty=+b.dataset.q;renderTrade()});
 $("qty").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ui.qty=Math.max(1,Math.min(MAXC,ui.qty+ +b.dataset.qd));renderTrade()});
@@ -2873,7 +2879,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 11.12. #98</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #99</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
