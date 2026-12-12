@@ -726,7 +726,7 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",functio
   document.addEventListener("focusout",function(){setTimeout(unzoom,300)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(unzoom,300)})})();
 /* (09.12.2026) Safari hält den Tab im Speicher und zeigt beim Zurückkommen die alte Version. Die App fragt deshalb selbst nach (ohne Cache):
    beim Start, alle 5 Minuten und beim Zurückkommen. Gibt es eine neuere Version, erscheint oben ein Balken zum Antippen. */
-var APPN=(function(){var m=/#(\d+)/.exec("12.12. #101");return m?+m[1]:0})();
+var APPN=(function(){var m=/#(\d+)/.exec("12.12. #102");return m?+m[1]:0})();
 function updCheck(){if(!navigator.onLine)return;fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
   var m=/Version \d+\.\d+\. #(\d+)/.exec(t||"");if(!m||+m[1]<=APPN)return;var b=document.getElementById("updBar");
   if(!b){b=document.createElement("button");b.id="updBar";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:200;background:var(--buy);color:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:92vw";
@@ -1445,6 +1445,13 @@ function fk(v){var a=Math.abs(v),sg=v>0?"+":v<0?"−":"";return sg+(a>=10000?Mat
    tage.json ins private Repo ViennaTrading/vt-tagesergebnisse; das Handy liest es mit einem Nur-Lese-Schlüssel (nur hier im Gerät gespeichert).
    Journal-Tage gelten immer; eigene Werte nur für HEUTE, solange der Tag noch nicht im Journal steht (dann live von Rithmic, Gebühren geschätzt). */
 var JV={d:null,at:0,err:"",busy:false};try{JV.d=JSON.parse(localStorage.getItem("vtm-jdata")||"null")}catch(e){}
+/* #102 (12.12.2026, am iPhone: „Journal-Schlüssel · fehlt“ nach Speichern): Beim Tipp auf „Speichern“ verlässt der Finger zuerst das Feld,
+   der Konto-Reiter wurde im selben Moment neu gezeichnet (Rithmic-Daten) – Knopf und eingefügter Text waren weg, bevor der Tipp ankam.
+   Jetzt sofort wirksam: der Schlüssel wird schon beim Einfügen/Tippen gespeichert (ab 40 Zeichen) und beim Verlassen des Feldes; der Knopf bleibt nur zur Bestätigung. */
+function jSave(v){v=String(v||"").replace(/\s+/g,"");if(v.length<40)return false;try{if(localStorage.getItem("vtm-jkey")===v)return true;localStorage.setItem("vtm-jkey",v)}catch(e){return false}JV.err="";jLoad(true);toast("Journal-Schlüssel gespeichert – lade Journal");return true}
+document.addEventListener("input",function(e){if(e.target&&e.target.id==="jkey")jSave(e.target.value)});
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="jkey"&&jSave(e.target.value))setTimeout(renderAcc,50)});
+document.addEventListener("focusout",function(e){if(e.target&&e.target.id==="jkey")setTimeout(function(){jSave(e.target.value);renderAcc()},50)});
 function jKey(){try{return localStorage.getItem("vtm-jkey")||""}catch(e){return""}}
 function jLoad(force){var k=jKey();if(!k||JV.busy||(!force&&Date.now()-JV.at<240000))return;JV.busy=true;JV.at=Date.now();
   fetch("https://api.github.com/repos/ViennaTrading/vt-tagesergebnisse/contents/tage.json",{headers:{Authorization:"Bearer "+k,Accept:"application/vnd.github.raw+json"},cache:"no-store"})
@@ -1494,7 +1501,7 @@ function eqSvg(v){var W=300,H=90,pd=5;if(!v.length)return '<svg viewBox="0 0 '+W
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-cal]");if(!b)return;var p=b.dataset.cal.split("|");
   if(p[0]==="m"){var y=+CAL.m.slice(0,4),m=+CAL.m.slice(5,7)-1+(+p[1]);var d=new Date(y,m,1);CAL.m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
   else if(p[0]==="acc")CAL.acc=p[1];else if(p[0]==="rg")CAL.rg=p[1];
-  else if(p[0]==="key"){try{$("jkey").blur()}catch(e){}try{if(p[1]==="1"){var v=($("jkey").value||"").trim();if(!v){toast("Schlüssel einfügen");return}localStorage.setItem("vtm-jkey",v);toast("Schlüssel gespeichert – lade Journal")}else{localStorage.removeItem("vtm-jkey");localStorage.removeItem("vtm-jdata");JV.d=null;toast("Schlüssel entfernt")}}catch(e){}JV.err="";jLoad(true)}
+  else if(p[0]==="key"){try{$("jkey").blur()}catch(e){}try{if(p[1]==="1"){if(!jKey()&&!jSave(($("jkey")||{}).value)){toast("Schlüssel einfügen");return}}else{localStorage.removeItem("vtm-jkey");localStorage.removeItem("vtm-jdata");JV.d=null;toast("Schlüssel entfernt")}}catch(e){}JV.err="";jLoad(true)}
   renderAcc()});
 function renderAcc(){
   if(document.activeElement&&document.activeElement.id==="jkey")return;/* #101: Tippen im Schlüsselfeld nicht überschreiben */
@@ -2967,7 +2974,7 @@ function renderSettings(){
   h+=row("Zoom-Protokoll","<span class='sub'>"+(zoomLogTxt()||"noch kein Zoom")+"</span>","Hält fest, wann und wobei die Ansicht vergrößert wurde – bitte als Screenshot schicken, wenn es wieder passiert");
   h+=row("Latenz gelb ab",seg("latW",[["300","300"],["500","500"],["750","750"]],String(S.latW||500)),"Daten, Order und Verzug in ms – unter dieser Schwelle grün");
   h+=row("Latenz rot ab",seg("latA",[["800","800"],["1000","1000"],["1500","1500"],["2000","2000"]],String(S.latA||1000)),"Ab hier rot: Warnung oben und „Order könnte verspätet ankommen“ im Ticket – Orders werden nie zurückgehalten");
-  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #101</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
+  h+=row("VT-Trade Station Mobile","<span class='sub'>Version 12.12. #102</span>","Nur echte Daten: ohne Rithmic-Anmeldung keine Kurse und keine Orders");
   /* Anzeige-Werte für die Fehlersuche (Ränder in der Home-Bildschirm-App) */
   var pr=document.createElement("div");pr.style.cssText="position:fixed;left:0;top:0;width:0;height:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden";document.body.appendChild(pr);var pcs=getComputedStyle(pr),sat=parseInt(pcs.paddingTop)||0,sab=parseInt(pcs.paddingBottom)||0;pr.remove();
   var sa=!!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)),ar=$("app").getBoundingClientRect();
